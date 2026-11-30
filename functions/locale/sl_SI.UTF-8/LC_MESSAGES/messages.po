@@ -3015,3 +3015,87 @@ msgstr "Obveščanje izklopljeno"
 
 msgid "SSL check disabled"
 msgstr "SSL preverjanje onemogočeno"
+
+msgid "Parent CA"
+msgstr "Nadrejeni CA"
+
+msgid "Not set"
+msgstr "Ni nastavljen"
+
+msgid "None"
+msgstr "Brez"
+
+msgid "expires"
+msgstr "poteče"
+
+msgid "Select an existing CA"
+msgstr "Izberite obstoječi CA"
+
+msgid "Or add the parent certificate (no private key needed)"
+msgstr "Ali dodajte nadrejeno potrdilo (zasebni ključ ni potreben)"
+
+msgid "Save parent CA"
+msgstr "Shrani nadrejeni CA"
+
+msgid "This certificate did not sign the selected CA."
+msgstr "To potrdilo ni podpisalo izbranega CA."
+
+msgid "This parent would create a circular CA chain."
+msgstr "Ta nadrejeni CA bi ustvaril krožno verigo CA."
+
+msgid "Cannot parse certificate. Provide a valid PEM-encoded certificate."
+msgstr "Potrdila ni mogoče razčleniti. Vnesite veljavno potrdilo v obliki PEM."
+
+msgid "The certificate is not a CA certificate (basicConstraints CA:TRUE missing)."
+msgstr "Potrdilo ni potrdilo CA (manjka basicConstraints CA:TRUE)."
+
+msgid "Permission denied."
+msgstr "Dostop zavrnjen."
+
+msgid "Error."
+msgstr "Napaka."
+
+msgid "Saved."
+msgstr "Shranjeno."
+
+msgid "No chain available."
+msgstr "Veriga ni na voljo."
+
+msgid "CSR"
+msgstr "CSR"
+
+msgid "Key password"
+msgstr "Geslo ključa"
+
+msgid "Repeat password"
+msgstr "Ponovite geslo"
+
+msgid "Optional — leave empty to create the private key without a password. The password is not saved and cannot be recovered."
+msgstr "Neobvezno — pustite prazno, če želite zasebni ključ brez gesla. Geslo se ne shrani in ga ni mogoče obnoviti."
+
+msgid "Passwords do not match."
+msgstr "Gesli se ne ujemata."
+
+msgid "Private key stored, protected with your password. Download it anytime from the CSR list."
+msgstr "Zasebni ključ je shranjen in zaščiten z vašim geslom. Kadar koli ga lahko prenesete s seznama CSR."
+
+msgid "Private key stored without a password. Download it anytime from the CSR list."
+msgstr "Zasebni ključ je shranjen brez gesla. Kadar koli ga lahko prenesete s seznama CSR."
+
+msgid "Private key is password protected"
+msgstr "Zasebni ključ je zaščiten z geslom"
+
+msgid "Private key has no password"
+msgstr "Zasebni ključ nima gesla"
+
+msgid "Current key password"
+msgstr "Trenutno geslo ključa"
+
+msgid "(required for .p12 or to set a new password)"
+msgstr "(obvezno za .p12 ali za nastavitev novega gesla)"
+
+msgid "(optional — for .pem leave empty to keep the current password)"
+msgstr "(neobvezno — pri .pem pustite prazno, da ohranite trenutno geslo)"
+
+msgid "Wrong or missing current key password."
+msgstr "Trenutno geslo ključa je napačno ali manjka."

@@ -3,7 +3,8 @@
 /**
  * Export private key as PEM (optionally encrypted) or PKCS12.
  *
- * POST JSON: { certificate_id: int, format: 'pem'|'p12', password: string }
+ * POST JSON: { certificate_id: int, format: 'pem'|'p12', password: string, key_password?: string }
+ * key_password opens a password protected key, password protects the exported file.
  * Returns:   { status: 'ok', data: base64, filename: string, mime: string }
  */
 
@@ -18,6 +19,7 @@ $body     = json_decode(file_get_contents('php://input'), true);
 $cert_id  = (int) ($body['certificate_id'] ?? 0);
 $format   = $body['format'] ?? 'pem';
 $password = (string) ($body['password'] ?? '');
+$key_password = (string) ($body['key_password'] ?? '');
 
 if ($cert_id <= 0 || !in_array($format, ['pem', 'p12'], true)) {
     http_response_code(400);
@@ -51,13 +53,20 @@ if ($pem_key === false || empty($pem_key)) {
     exit;
 }
 
+// a password protected key must be opened for .p12 or to change its password
+$has_password = str_contains($pem_key, 'ENCRYPTED');
+if ($has_password && ($format === 'p12' || $password !== '') && !openssl_pkey_get_private($pem_key, $key_password)) {
+    print json_encode(['status' => 'error', 'message' => _("Wrong or missing current key password.")]);
+    exit;
+}
+
 $cert_info = openssl_x509_parse($cert->certificate);
 $cn        = $cert_info['subject']['CN'] ?? 'certificate';
 $basename  = preg_replace('/[^a-zA-Z0-9._-]/', '_', $cn);
 
 if ($format === 'p12') {
     $cert_res = openssl_x509_read($cert->certificate);
-    $key_res  = openssl_pkey_get_private($pem_key);
+    $key_res  = openssl_pkey_get_private($pem_key, $key_password);
     if ($cert_res === false || $key_res === false) {
         http_response_code(500);
         print json_encode(['status' => 'error', 'message' => _("Failed to parse certificate or key.")]);
@@ -78,8 +87,8 @@ if ($format === 'p12') {
     ]);
 } else {
     if ($password !== '') {
-        $key_res = openssl_pkey_get_private($pem_key);
-        if ($key_res === false || !openssl_pkey_export($key_res, $exported_pem, $password)) {
+        $key_res = openssl_pkey_get_private($pem_key, $key_password);
+        if ($key_res === false || !openssl_pkey_export($key_res, $exported_pem, $password, ['encrypt_key_cipher' => OPENSSL_CIPHER_AES_256_CBC])) {
             http_response_code(500);
             print json_encode(['status' => 'error', 'message' => _("Failed to encrypt private key.")]);
             exit;

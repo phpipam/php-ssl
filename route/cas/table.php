@@ -10,8 +10,9 @@ require_once(dirname(__DIR__) . '/common/download-dropdown.php');
 /**
  * Sort a flat array of CA objects into parent-before-child DFS order.
  * Returns array of [$ca, $depth] pairs; siblings ordered as received (caller sorts by name).
- * CAs whose parent_ca_id points to a CA not present in the set are grouped under a synthetic
- * "Unknown" placeholder node to make incomplete chains visible.
+ * CAs whose parent is stored but not part of the set (e.g. no private key) are treated as roots,
+ * the parent is named in the "Parent CA" column. CAs with an issuer that is not stored at all are
+ * grouped under a synthetic "Unknown" placeholder node to make incomplete chains visible.
  */
 function ca_tree_sort(array $cas): array {
     $by_id    = [];
@@ -23,6 +24,9 @@ function ca_tree_sort(array $cas): array {
         $pid = (int)($ca->parent_ca_id ?? 0);
         if ($pid && isset($by_id[$pid])) {
             $children[$pid][] = $ca;
+        } elseif ($pid && !empty($ca->parent_ca_name)) {
+            // parent is known, just not listed here
+            $roots[] = $ca;
         } elseif ($pid) {
             // parent_ca_id is set but the parent CA is not known — incomplete chain
             $orphaned[] = $ca;

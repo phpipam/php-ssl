@@ -27,6 +27,10 @@ if (!$cert || !$cert->pkey_id) {
     exit;
 }
 
+$pkey_row     = $Database->getObjectQuery("SELECT private_key_enc FROM pkey WHERE id = ?", [$cert->pkey_id]);
+$has_password = $pkey_row && !empty($pkey_row->private_key_enc)
+    && $Certificates->pkey_has_password($pkey_row->private_key_enc, (int)$cert->t_id) === true;
+
 $cert_info = openssl_x509_parse($cert->certificate);
 $cn        = htmlspecialchars($cert_info['subject']['CN'] ?? '');
 
@@ -49,8 +53,16 @@ $content .= "<label class='form-check-label' for='pkey-fmt-p12'>" . _("Certifica
 $content .= "</div>";
 $content .= "</div>";
 
+if ($has_password) {
+    $content .= "<div class='mb-3'>";
+    $content .= "<label class='form-label'>" . _("Current key password") . " <span class='text-secondary' style='font-size:11px;'>" . _("(required for .p12 or to set a new password)") . "</span></label>";
+    $content .= "<input type='password' id='pkey-export-key-password' class='form-control form-control-sm' autocomplete='off'>";
+    $content .= "</div>";
+}
+
+$hint = $has_password ? _("(optional — for .pem leave empty to keep the current password)") : _("(optional — leave empty for no encryption)");
 $content .= "<div>";
-$content .= "<label class='form-label'>" . _("Password") . " <span class='text-secondary' style='font-size:11px;'>" . _("(optional — leave empty for no encryption)") . "</span></label>";
+$content .= "<label class='form-label'>" . _("Password") . " <span class='text-secondary' style='font-size:11px;'>" . $hint . "</span></label>";
 $content .= "<input type='password' id='pkey-export-password' class='form-control form-control-sm' autocomplete='new-password'>";
 $content .= "</div>";
 
@@ -64,6 +76,7 @@ $Modal->modal_print(_("Export key"), $content, _("Download"), "", false, "info")
     $(document).off('click.pkeyExport').on('click.pkeyExport', '.modal-execute', function () {
         var format   = $('input[name="pkey-export-format"]:checked').val();
         var password = document.getElementById('pkey-export-password').value;
+        var keyPass  = $('#pkey-export-key-password').val() || '';
         var $result  = $('#pkey-export-result');
         var $btn     = $(this).prop('disabled', true);
         $result.html('');
@@ -74,7 +87,8 @@ $Modal->modal_print(_("Export key"), $content, _("Download"), "", false, "info")
             body: JSON.stringify({
                 certificate_id: <?php print (int)$cert_id; ?>,
                 format:   format,
-                password: password
+                password: password,
+                key_password: keyPass
             })
         })
         .then(function (r) { return r.json(); })

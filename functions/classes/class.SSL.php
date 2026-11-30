@@ -544,11 +544,12 @@ class SSL extends Common
 
 			if ($existing) {
 				$ca_id = (int)$existing->id;
-				$this->Database->updateObject("cas", [
-					"id"           => $ca_id,
-					"expires"      => $expires,
-					"parent_ca_id" => $prev_ca_id,
-				]);
+				$update = ["id" => $ca_id, "expires" => $expires];
+				// a chain without the issuer must not remove a parent which is already set
+				if ($prev_ca_id !== null) {
+					$update["parent_ca_id"] = $prev_ca_id;
+				}
+				$this->Database->updateObject("cas", $update);
 			} else {
 				$ca_id = (int)$this->Database->insertObject("cas", [
 					"t_id"         => (int)$tenant_id,
@@ -570,11 +571,14 @@ class SSL extends Common
 	/**
 	 * Builds a subject string from a parsed subject array.
 	 */
-	private function build_subject_string($subject)
+	public function build_subject_string($subject)
 	{
 		$parts = [];
 		foreach (['CN', 'O', 'OU', 'C', 'ST', 'L'] as $k) {
-			if (!empty($subject[$k])) $parts[] = "$k=" . $subject[$k];
+			// repeated attributes are returned as arrays
+			foreach ((array)($subject[$k] ?? []) as $v) {
+				if ($v !== '') $parts[] = "$k=" . $v;
+			}
 		}
 		return implode(', ', $parts);
 	}

@@ -8,6 +8,12 @@
  */
 class Certificates extends Common
 {
+	/**
+	 * CA certificates per tenant, cached for get_chain()
+	 * @var array
+	 */
+	private $chain_cas = [];
+
 
 	/**
 	 * Database holder
@@ -860,6 +866,20 @@ class Certificates extends Common
 	}
 
 	/**
+	 * Checks whether a stored private key is additionally protected with a password.
+	 * @method pkey_has_password
+	 * @param  string $stored  value produced by pkey_encrypt()
+	 * @param  int    $t_id
+	 * @return bool|null       null if the stored key cannot be decrypted
+	 */
+	public function pkey_has_password(string $stored, int $t_id): ?bool
+	{
+		$pem = $this->pkey_decrypt($stored, $t_id);
+		// matches both "BEGIN ENCRYPTED PRIVATE KEY" and the legacy "Proc-Type: 4,ENCRYPTED" header
+		return empty($pem) ? null : str_contains($pem, 'ENCRYPTED');
+	}
+
+	/**
 	 * Checks whether a PEM private key matches the public key in a PEM certificate.
 	 */
 	public function pkey_matches_cert(string $private_key_pem, string $cert_pem, ?string $passphrase = null): bool
@@ -871,5 +891,80 @@ class Certificates extends Common
 		$pub_from_priv = openssl_pkey_get_details($priv)['key'] ?? '';
 		$pub_from_cert = openssl_pkey_get_details(@openssl_pkey_get_public($cert_pem))['key'] ?? '';
 		return !empty($pub_from_priv) && $pub_from_priv === $pub_from_cert;
+	}
+
+	/**
+	 * Checks whether certificate was signed with the key of parent certificate.
+	 * Pass the same certificate twice to check for a self-signed certificate.
+	 * @method ca_is_signed_by
+	 * @param  string $cert_pem
+	 * @param  string $parent_pem
+	 * @return bool
+	 */
+	public function ca_is_signed_by(string $cert_pem, string $parent_pem): bool
+	{
+		$parent_key = $parent_pem !== '' ? @openssl_pkey_get_public($parent_pem) : false;
+		return $parent_key !== false && @openssl_x509_verify($cert_pem, $parent_key) === 1;
+	}
+
+	/**
+	 * Returns the certificate chain as a list of PEM certificates, leaf first.
+	 * The chain stored with the certificate is used if each of its certificates is signed by the
+	 * next one. Otherwise (e.g. certificates issued from a CSR, or a server which sends a wrong
+	 * intermediate) it is built from the CA certificates of the tenant.
+	 * @method get_chain
+	 * @param  string      $cert_pem
+	 * @param  string|null $stored_chain
+	 * @param  int         $t_id          tenant whose CAs are used to build the chain
+	 * @return array                      empty if no issuer certificate is known
+	 */
+	public function get_chain(string $cert_pem, ?string $stored_chain, int $t_id): array
+	{
+		preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s', (string)$stored_chain, $m);
+		if (count($m[0]) > 1 && @openssl_x509_fingerprint($m[0][0]) === @openssl_x509_fingerprint($cert_pem)) {
+			$valid = true;
+			for ($i = 1; $valid && $i < count($m[0]); $i++) {
+				$valid = $this->ca_is_signed_by($m[0][$i - 1], $m[0][$i]);
+			}
+			if ($valid) {
+				return $m[0];
+			}
+		}
+
+		if (!isset($this->chain_cas[$t_id])) {
+			$this->chain_cas[$t_id] = [];
+			$cas = $this->Database->getObjectsQuery(
+				"SELECT id, certificate, parent_ca_id FROM cas WHERE t_id = ? AND certificate != '' ORDER BY expires DESC",
+				[$t_id]
+			);
+			foreach ($cas as $ca) { $this->chain_cas[$t_id][(int)$ca->id] = $ca; }
+		}
+
+		$cas     = $this->chain_cas[$t_id];
+		$chain   = [trim($cert_pem)];
+		$current = $cert_pem;
+		$parent  = 0;
+		$used    = [];
+
+		// walk up until a self-signed certificate or an unknown issuer is reached
+		while (!$this->ca_is_signed_by($current, $current)) {
+			// the stored parent has priority over other CAs with the same key
+			$candidates = isset($cas[$parent]) ? [$parent => $cas[$parent]] + $cas : $cas;
+			$issuer     = null;
+			foreach ($candidates as $id => $ca) {
+				if (!isset($used[$id]) && $this->ca_is_signed_by($current, $ca->certificate)) {
+					$issuer = $ca;
+					break;
+				}
+			}
+			if ($issuer === null) { break; }
+
+			$used[(int)$issuer->id] = true; // guard against circular chains
+			$current = $issuer->certificate;
+			$parent  = (int)$issuer->parent_ca_id;
+			$chain[] = trim($current);
+		}
+
+		return count($chain) > 1 ? $chain : [];
 	}
 }

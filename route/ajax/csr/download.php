@@ -1,16 +1,16 @@
 <?php
 
 /**
- * Download CSR PEM or decrypted private key for a CSR record.
+ * Download CSR PEM, certificate chain or decrypted private key for a CSR record.
  *
- * GET ?csr_id=<int>&type=csr|pkey
+ * GET ?csr_id=<int>&type=csr|chain|pkey
  */
 
 require('../../../functions/autoload.php');
 $User->validate_session(false, false, false);
 
 $csr_id = (int)($_GET['csr_id'] ?? 0);
-$type   = ($_GET['type'] ?? 'csr') === 'pkey' ? 'pkey' : 'csr';
+$type   = in_array($_GET['type'] ?? '', ['chain', 'pkey'], true) ? $_GET['type'] : 'csr';
 
 if ($csr_id <= 0) {
     http_response_code(400);
@@ -36,6 +36,30 @@ if ($type === 'csr') {
     header('Content-Type: application/pkcs10');
     header('Content-Disposition: attachment; filename="' . $filename . '.csr"');
     print $csr->csr_pem;
+    exit;
+}
+
+if ($type === 'chain') {
+    $cert = $csr->cert_id
+        ? $Database->getObjectQuery(
+            "SELECT c.certificate, c.chain, z.private_zone_uid FROM certificates c LEFT JOIN zones z ON c.z_id = z.id WHERE c.id = ?",
+            [(int)$csr->cert_id])
+        : null;
+    // certificates in private zones are only available to the zone creator, never during impersonation
+    if ($cert && !empty($cert->private_zone_uid)
+        && ($cert->private_zone_uid != $user->id || isset($_SESSION['impersonate_original']))) {
+        $cert = null;
+    }
+    $chain = $cert ? $Certificates->get_chain($cert->certificate, $cert->chain, (int)$csr->t_id) : [];
+    if (empty($chain)) {
+        http_response_code(404);
+        print _("No chain available.");
+        exit;
+    }
+    header('Content-Type: application/x-pem-file');
+    header('Content-Disposition: attachment; filename="' . $filename . '-chain.pem"');
+    header('Cache-Control: no-store');
+    print implode("\n", $chain) . "\n";
     exit;
 }
 

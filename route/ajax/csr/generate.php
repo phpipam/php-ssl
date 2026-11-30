@@ -31,6 +31,8 @@ $locality = trim($body['locality'] ?? '');
 $org      = trim($body['org'] ?? '');
 $ou       = trim($body['ou'] ?? '');
 $email    = trim($body['email'] ?? '');
+// optional private key password, used as entered
+$password = (string)($body['password'] ?? '');
 
 // Validate and whitelist extension selections
 $allowed_ku = ['digitalSignature', 'contentCommitment', 'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign'];
@@ -125,10 +127,11 @@ if ($csr === false) {
 }
 
 openssl_csr_export($csr, $csr_pem);
-openssl_pkey_export($pkey, $key_pem, null, ['config' => $tmp_conf]);
+openssl_pkey_export($pkey, $key_pem, $password !== '' ? $password : null,
+    ['config' => $tmp_conf, 'encrypt_key_cipher' => OPENSSL_CIPHER_AES_256_CBC]);
 @unlink($tmp_conf);
 
-if (empty($csr_pem) || empty($key_pem)) {
+if (empty($csr_pem) || empty($key_pem) || ($password !== '' && !str_contains($key_pem, 'ENCRYPTED'))) {
     http_response_code(500);
     print json_encode(['status' => 'error', 'message' => _("Failed to export key or CSR.")]);
     exit;

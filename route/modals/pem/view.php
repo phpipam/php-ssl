@@ -5,10 +5,10 @@
  *
  * GET: one of
  *   ca_id   — CA certificate (+ private key)
- *   csr_id  — signed certificate, CSR (+ private key)
+ *   csr_id  — signed certificate (+ its chain), CSR (+ private key)
  *   cert_id — certificate (+ private key); with part=chain — each certificate of the stored chain
  *
- * Whatever is present is shown. The private key is only decrypted and shown
+ * Whatever is present is shown, each type in its own tab. The private key is only decrypted and shown
  * for admins / permission level 3+, matching the .key download endpoints.
  * Access scoping mirrors the corresponding download endpoints.
  */
@@ -25,7 +25,7 @@ $is_admin  = $user->admin == "1";
 $t_id      = (int)$user->t_id;
 $can_pkey  = $is_admin || (int)$user->permission >= 3;
 $title     = _("Show PEM");
-$blocks    = [];   // [label, pem|null, notice|null]
+$blocks    = [];   // [label, pem|null, notice|null, (optional) html shown above the PEM]
 $error     = null;
 
 /**
@@ -87,10 +87,23 @@ elseif ($csr_id > 0) {
 			$cert = $fetch_cert((int)$csr->cert_id);
 			if ($cert && !empty($cert->certificate)) {
 				$blocks[] = [_("Certificate"), $cert->certificate, null];
+
+				$chain = $Certificates->get_chain($cert->certificate, $cert->chain, (int)$csr->t_id);
+				if (empty($chain)) {
+					$blocks[] = [_("Chain"), null, _("No chain available.")];
+				} else {
+					$names = "";
+					foreach ($chain as $chain_pem) {
+						$p      = @openssl_x509_parse($chain_pem);
+						$name   = implode(', ', (array)($p['subject']['CN'] ?? $p['subject']['O'] ?? _("Certificate")));
+						$names .= "<li>" . htmlspecialchars($name) . "</li>";
+					}
+					$blocks[] = [_("Chain"), implode("\n", $chain), null, "<ol class='small text-secondary mb-2'>{$names}</ol>"];
+				}
 			}
 		}
 		if (!empty($csr->csr_pem)) {
-			$blocks[] = [_("Certificate Signing Request"), $csr->csr_pem, null];
+			$blocks[] = [_("CSR"), $csr->csr_pem, null];
 		}
 		$add_pkey($csr->pkey_id, (int)$csr->t_id);
 	}
@@ -108,7 +121,7 @@ elseif ($cert_id > 0) {
 			preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s', (string)$cert->chain, $m);
 			foreach ($m[0] as $n => $chain_pem) {
 				$p        = @openssl_x509_parse($chain_pem);
-				$label    = ($n + 1) . ". " . htmlspecialchars($p['subject']['CN'] ?? $p['subject']['O'] ?? _("Certificate"));
+				$label    = ($n + 1) . ". " . htmlspecialchars(implode(', ', (array)($p['subject']['CN'] ?? $p['subject']['O'] ?? _("Certificate"))));
 				$blocks[] = [$label, $chain_pem, null];
 			}
 		} else {
@@ -132,23 +145,42 @@ if ($error !== null) {
 
 $copy_icon = "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/><path d='M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z' /><path d='M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1' /></svg>";
 
-$content = "";
-foreach ($blocks as $i => [$label, $pem, $notice]) {
+// one tab per type; certificates of a chain (part=chain) are listed one below the other
+$use_tabs = $part !== 'chain' && count($blocks) > 1;
+
+$tabs  = "";
+$panes = "";
+foreach ($blocks as $i => $block) {
+	[$label, $pem, $notice] = $block;
+
+	$body = $block[3] ?? "";
 	if ($pem === null) {
-		$content .= "<div class='mb-3'><small class='text-muted text-uppercase fw-bold d-block mb-1'>" . $label . "</small>";
-		$content .= "<div class='alert alert-warning py-2 mb-0'>" . $notice . "</div></div>";
-		continue;
+		$body .= "<div class='alert alert-warning py-2 mb-0'>" . $notice . "</div>";
+		$copy  = "";
+	} else {
+		$pem   = trim($pem) . "\n";
+		$rows  = min(30, max(6, substr_count($pem, "\n") + 1));
+		$body .= "<textarea id='pem-block-{$i}' class='form-control font-monospace' style='font-size:11px' rows='{$rows}' readonly spellcheck='false'>" . htmlspecialchars($pem) . "</textarea>";
+		$copy  = "<button type='button' class='btn btn-sm bg-info-lt text-info pem-copy' data-target='pem-block-{$i}'>{$copy_icon} <span>" . _("Copy") . "</span></button>";
 	}
-	$pem   = trim($pem) . "\n";
-	$rows  = min(30, max(6, substr_count($pem, "\n") + 1));
-	$content .= "<div class='mb-3'>";
-	$content .= "<div class='d-flex align-items-center justify-content-between mb-1'>";
-	$content .= "<small class='text-muted text-uppercase fw-bold'>" . $label . "</small>";
-	$content .= "<button type='button' class='btn btn-sm bg-info-lt text-info pem-copy' data-target='pem-block-{$i}'>{$copy_icon} <span>" . _("Copy") . "</span></button>";
-	$content .= "</div>";
-	$content .= "<textarea id='pem-block-{$i}' class='form-control font-monospace' style='font-size:11px' rows='{$rows}' readonly spellcheck='false'>" . htmlspecialchars($pem) . "</textarea>";
-	$content .= "</div>";
+
+	if ($use_tabs) {
+		$active = $i === 0 ? " active" : "";
+		$tabs  .= "<li class='nav-item' role='presentation'><button type='button' class='nav-link{$active}' data-bs-toggle='tab' data-bs-target='#pem-pane-{$i}' role='tab'>{$label}</button></li>";
+		$panes .= "<div class='tab-pane{$active}' id='pem-pane-{$i}' role='tabpanel'>";
+		$panes .= $copy !== "" ? "<div class='text-end mb-2'>{$copy}</div>" : "";
+		$panes .= $body . "</div>";
+	} else {
+		$panes .= "<div class='mb-3'>";
+		$panes .= "<div class='d-flex align-items-center justify-content-between mb-1'>";
+		$panes .= "<small class='text-muted text-uppercase fw-bold'>" . $label . "</small>" . $copy;
+		$panes .= "</div>" . $body . "</div>";
+	}
 }
+
+$content = $use_tabs
+	? "<ul class='nav nav-tabs mb-3' role='tablist'>{$tabs}</ul><div class='tab-content'>{$panes}</div>"
+	: $panes;
 
 $Modal->modal_print($title, $content, "", "", false, "info");
 ?>

@@ -9,8 +9,9 @@ $source_filter = $is_local ? " AND c.source = 'internal'" : " AND c.source = 'ex
 $tenant_filter = $user->admin != "1" ? " AND c.t_id = " . (int)$user->t_id : "";
 
 $select = "SELECT c.id, c.cn, c.sans, c.csr_pem, c.key_algo, c.key_size, c.status, c.created, c.t_id, c.cert_id, c.renewed_by,
-           cert.expires AS cert_expires,
-           (pk.id IS NOT NULL AND pk.private_key_enc IS NOT NULL AND pk.private_key_enc != '') AS has_pkey
+           cert.expires AS cert_expires, cert.certificate AS cert_pem, cert.chain AS cert_chain,
+           (pk.id IS NOT NULL AND pk.private_key_enc IS NOT NULL AND pk.private_key_enc != '') AS has_pkey,
+           pk.private_key_enc
            FROM csrs c
            LEFT JOIN pkey pk ON c.pkey_id = pk.id
            LEFT JOIN certificates cert ON c.cert_id = cert.id
@@ -85,6 +86,8 @@ $page_desc    = $is_local
 $sign_icon  = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 12l2 2l4 -4" /><path d="M11 3a8 8 0 1 0 0 16a8 8 0 0 0 0 -16" /><path d="M21 21l-1.5 -1.5" /></svg>';
 $renew_icon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>';
 $key_icon   = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0z" /><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" /></svg>';
+$lock_icon  = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></svg>';
+$warn_icon  = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /><path d="M12 16h.01" /></svg>';
 $del_icon   = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>';
 $ul_icon    = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>';
 
@@ -113,8 +116,15 @@ if (empty($groups)) {
             $key_html = $c->key_algo === 'EC'
                 ? "<span class='badge bg-azure-lt'>EC " . ($c->key_size == 256 ? 'P-256' : 'P-384') . "</span>"
                 : "<span class='badge bg-azure-lt'>RSA {$c->key_size}</span>";
-            if ($is_local) {
+            if (!empty($c->has_pkey)) {
                 $key_html .= " <span class='badge bg-green-lt' data-tippy-content='" . _("Private key stored") . "'>{$key_icon}</span>";
+
+                $protected = $Certificates->pkey_has_password($c->private_key_enc, (int)$c->t_id);
+                if ($protected === true) {
+                    $key_html .= " <span class='badge bg-green-lt text-green' data-tippy-content='" . _("Private key is password protected") . "'>{$lock_icon}</span>";
+                } elseif ($protected === false) {
+                    $key_html .= " <span class='badge bg-orange-lt text-orange' data-tippy-content='" . _("Private key has no password") . "'>{$warn_icon}</span>";
+                }
             }
 
             // SANs
@@ -192,6 +202,9 @@ if (empty($groups)) {
                 !empty($c->cert_id)
                     ? ['label' => ".crt", 'href' => "/route/ajax/cert-download.php?cert_id={$c->cert_id}"]
                     : ['label' => ".crt", 'href' => '#', 'disabled' => true, 'muted' => true, 'title' => _("No certificate yet")],
+                !empty($c->cert_pem) && $Certificates->get_chain($c->cert_pem, $c->cert_chain, (int)$c->t_id)
+                    ? ['label' => _("Chain"), 'href' => "/route/ajax/csr/download.php?csr_id={$csr_id}&type=chain"]
+                    : ['label' => _("Chain"), 'href' => '#', 'disabled' => true, 'muted' => true, 'title' => _("No chain available.")],
                 ['label' => ".csr", 'href' => "/route/ajax/csr/download.php?csr_id={$csr_id}&type=csr"],
             ];
             if (!empty($c->has_pkey)) {

@@ -242,6 +242,15 @@ $content .= "<option value='384'" . ($sz_ec == 384 ? ' selected' : '') . ">P-384
 $content .= "</select>";
 $content .= "</td></tr>";
 
+// Optional private key password
+$content .= "<tr>";
+$content .= "<th style='vertical-align:top;padding-top:8px'>" . _("Key password") . "</th>";
+$content .= "<td>";
+$content .= "<input type='password' id='csr-password' class='form-control form-control-sm mb-1' autocomplete='new-password' placeholder='" . htmlspecialchars(_("Password"), ENT_QUOTES) . "'>";
+$content .= "<input type='password' id='csr-password2' class='form-control form-control-sm' autocomplete='new-password' placeholder='" . htmlspecialchars(_("Repeat password"), ENT_QUOTES) . "'>";
+$content .= "<small class='text-muted'>" . _("Optional — leave empty to create the private key without a password. The password is not saved and cannot be recovered.") . "</small>";
+$content .= "</td></tr>";
+
 // Extensions (collapsible, open by default)
 $content .= "<tr><td colspan='2' style='padding-bottom:0;padding-top:8px'>";
 $content .= "<hr><a class='text-secondary small' style='cursor:pointer;text-decoration:none' id='csr-ext-toggle'>" . _("Requested extensions") . " ▴</a>";
@@ -417,6 +426,12 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
             return false;
         }
 
+        var password = document.getElementById('csr-password').value;
+        if (password !== document.getElementById('csr-password2').value) {
+            $result.html("<div class='alert alert-warning p-2'><?php print addslashes(_("Passwords do not match.")); ?></div>");
+            return false;
+        }
+
         var isEc = algoSel.value === 'EC';
         var keyUsage = [], extKeyUsage = [];
         document.querySelectorAll('.csr-ku:checked').forEach(function(el)  { keyUsage.push(el.value); });
@@ -435,6 +450,7 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
             org:           (document.getElementById('csr-org').value      || '').trim(),
             ou:            (document.getElementById('csr-ou').value       || '').trim(),
             email:         (document.getElementById('csr-email').value    || '').trim(),
+            password:      password,
         };
         <?php if ($user->admin == "1"): ?>
         var tenantSel = document.getElementById('csr-tenant');
@@ -477,8 +493,10 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
             html += '<textarea class="form-control" rows="7" style="font-family:monospace;font-size:11px;" readonly>' + escHtml(data.csr_pem) + '</textarea>';
             html += '</div>';
 
-            if (data.pkey_stored) {
-                html += '<div class="alert alert-success p-2"><?php print addslashes(_("Private key stored securely (encrypted). Download it anytime from the CSR list.")); ?></div>';
+            if (data.pkey_stored && password !== '') {
+                html += '<div class="alert alert-success p-2"><?php print addslashes(_("Private key stored, protected with your password. Download it anytime from the CSR list.")); ?></div>';
+            } else if (data.pkey_stored) {
+                html += '<div class="alert alert-warning p-2"><?php print addslashes(_("Private key stored without a password. Download it anytime from the CSR list.")); ?></div>';
             } else if (data.pkey_pem) {
                 html += '<div class="mb-2">';
                 html += '<div class="d-flex align-items-center justify-content-between mb-1">';

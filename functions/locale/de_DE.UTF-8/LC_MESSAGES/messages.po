@@ -2980,3 +2980,87 @@ msgstr "Benachrichtigungen stummgeschaltet"
 
 msgid "SSL check disabled"
 msgstr "SSL-Prüfung deaktiviert"
+
+msgid "Parent CA"
+msgstr "Übergeordnete CA"
+
+msgid "Not set"
+msgstr "Nicht festgelegt"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "expires"
+msgstr "läuft ab"
+
+msgid "Select an existing CA"
+msgstr "Vorhandene CA auswählen"
+
+msgid "Or add the parent certificate (no private key needed)"
+msgstr "Oder das übergeordnete Zertifikat hinzufügen (kein privater Schlüssel erforderlich)"
+
+msgid "Save parent CA"
+msgstr "Übergeordnete CA speichern"
+
+msgid "This certificate did not sign the selected CA."
+msgstr "Dieses Zertifikat hat die ausgewählte CA nicht signiert."
+
+msgid "This parent would create a circular CA chain."
+msgstr "Diese übergeordnete CA würde eine zirkuläre CA-Kette erzeugen."
+
+msgid "Cannot parse certificate. Provide a valid PEM-encoded certificate."
+msgstr "Zertifikat kann nicht gelesen werden. Bitte ein gültiges PEM-kodiertes Zertifikat angeben."
+
+msgid "The certificate is not a CA certificate (basicConstraints CA:TRUE missing)."
+msgstr "Das Zertifikat ist kein CA-Zertifikat (basicConstraints CA:TRUE fehlt)."
+
+msgid "Permission denied."
+msgstr "Zugriff verweigert."
+
+msgid "Error."
+msgstr "Fehler."
+
+msgid "Saved."
+msgstr "Gespeichert."
+
+msgid "No chain available."
+msgstr "Keine Kette verfügbar."
+
+msgid "CSR"
+msgstr "CSR"
+
+msgid "Key password"
+msgstr "Schlüsselpasswort"
+
+msgid "Repeat password"
+msgstr "Passwort wiederholen"
+
+msgid "Optional — leave empty to create the private key without a password. The password is not saved and cannot be recovered."
+msgstr "Optional — leer lassen, um den privaten Schlüssel ohne Passwort zu erstellen. Das Passwort wird nicht gespeichert und kann nicht wiederhergestellt werden."
+
+msgid "Passwords do not match."
+msgstr "Die Passwörter stimmen nicht überein."
+
+msgid "Private key stored, protected with your password. Download it anytime from the CSR list."
+msgstr "Privater Schlüssel gespeichert und mit Ihrem Passwort geschützt. Er kann jederzeit über die CSR-Liste heruntergeladen werden."
+
+msgid "Private key stored without a password. Download it anytime from the CSR list."
+msgstr "Privater Schlüssel ohne Passwort gespeichert. Er kann jederzeit über die CSR-Liste heruntergeladen werden."
+
+msgid "Private key is password protected"
+msgstr "Privater Schlüssel ist passwortgeschützt"
+
+msgid "Private key has no password"
+msgstr "Privater Schlüssel hat kein Passwort"
+
+msgid "Current key password"
+msgstr "Aktuelles Schlüsselpasswort"
+
+msgid "(required for .p12 or to set a new password)"
+msgstr "(erforderlich für .p12 oder um ein neues Passwort zu setzen)"
+
+msgid "(optional — for .pem leave empty to keep the current password)"
+msgstr "(optional — bei .pem leer lassen, um das aktuelle Passwort zu behalten)"
+
+msgid "Wrong or missing current key password."
+msgstr "Aktuelles Schlüsselpasswort falsch oder nicht angegeben."

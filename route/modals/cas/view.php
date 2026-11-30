@@ -47,15 +47,25 @@ $parsed = !empty($ca->certificate) ? @openssl_x509_parse($ca->certificate) : fal
 function ca_fmt_ts($ts) {
     return $ts ? date('Y-m-d H:i:s', $ts) . ' <span class="text-muted small">UTC</span>' : '&mdash;';
 }
+// Name attributes can repeat (e.g. DC=net, DC=example), openssl returns those as arrays
+function ca_dn_val($v) {
+    if ($v === null || $v === '' || $v === []) return '&mdash;';
+    return htmlspecialchars(implode(', ', (array)$v));
+}
 function ca_fmt_dn($dn) {
     if (!is_array($dn)) return htmlspecialchars((string)$dn);
     $parts = [];
     $order = ['CN', 'O', 'OU', 'C', 'ST', 'L'];
     foreach ($order as $k) {
-        if (!empty($dn[$k])) $parts[] = $k . '=' . htmlspecialchars($dn[$k]);
+        foreach ((array)($dn[$k] ?? []) as $v) {
+            if ($v !== '') $parts[] = $k . '=' . htmlspecialchars($v);
+        }
     }
-    foreach ($dn as $k => $v) {
-        if (!in_array($k, $order) && !empty($v)) $parts[] = $k . '=' . htmlspecialchars($v);
+    foreach ($dn as $k => $values) {
+        if (in_array($k, $order)) continue;
+        foreach ((array)$values as $v) {
+            if ($v !== '') $parts[] = htmlspecialchars($k) . '=' . htmlspecialchars($v);
+        }
     }
     return implode(', ', $parts);
 }
@@ -97,7 +107,16 @@ if ($user->admin == "1") {
     $tname = isset($all_tenants[(int)$ca->t_id]) ? htmlspecialchars($all_tenants[(int)$ca->t_id]->name) : $ca->t_id;
     $content .= $row(_("Tenant"), $tname);
 }
-$content .= $row(_("Parent CA"),       $ca->parent_ca_name ? htmlspecialchars($ca->parent_ca_name) : "<span class='text-muted'>" . _("None (self-signed root)") . "</span>");
+$can_edit       = ($user->admin == "1" || (int)$user->permission >= 3);
+$is_self_signed = !empty($ca->certificate) && $Certificates->ca_is_signed_by($ca->certificate, $ca->certificate);
+if ($ca->parent_ca_name) {
+    $parent_val = htmlspecialchars($ca->parent_ca_name);
+} elseif ($is_self_signed) {
+    $parent_val = "<span class='text-muted'>" . _("None (self-signed root)") . "</span>";
+} else {
+    $parent_val = "<span class='text-warning'>" . _("Not set") . "</span>";
+}
+$content .= $row(_("Parent CA"), $parent_val);
 if ($user->admin == "1" || (int)$user->permission >= 3) {
     $pkey_val = $ca->has_pkey
         ? "<span class='badge bg-green-lt me-2'>" . _("Stored — can sign") . "</span>"
@@ -110,12 +129,12 @@ $content .= $row(_("Created"),         htmlspecialchars($ca->created ?? '&mdash;
 
 if ($parsed) {
     $content .= "<tr><td colspan='2' class='pt-3 pb-1'><small class='text-muted text-uppercase fw-bold'>" . _("Subject") . "</small></td></tr>";
-    $content .= $row(_("Common Name"),      htmlspecialchars($parsed['subject']['CN']  ?? '&mdash;'));
-    $content .= $row(_("Organization"),     htmlspecialchars($parsed['subject']['O']   ?? '&mdash;'));
-    $content .= $row(_("Org. Unit"),        htmlspecialchars($parsed['subject']['OU']  ?? '&mdash;'));
-    $content .= $row(_("Country"),          htmlspecialchars($parsed['subject']['C']   ?? '&mdash;'));
-    $content .= $row(_("State / Province"), htmlspecialchars($parsed['subject']['ST']  ?? '&mdash;'));
-    $content .= $row(_("Locality / City"),  htmlspecialchars($parsed['subject']['L']   ?? '&mdash;'));
+    $content .= $row(_("Common Name"),      ca_dn_val($parsed['subject']['CN'] ?? null));
+    $content .= $row(_("Organization"),     ca_dn_val($parsed['subject']['O'] ?? null));
+    $content .= $row(_("Org. Unit"),        ca_dn_val($parsed['subject']['OU'] ?? null));
+    $content .= $row(_("Country"),          ca_dn_val($parsed['subject']['C'] ?? null));
+    $content .= $row(_("State / Province"), ca_dn_val($parsed['subject']['ST'] ?? null));
+    $content .= $row(_("Locality / City"),  ca_dn_val($parsed['subject']['L'] ?? null));
 
     $content .= "<tr><td colspan='2' class='pt-3 pb-1'><small class='text-muted text-uppercase fw-bold'>" . _("Issuer") . "</small></td></tr>";
     $content .= $row(_("Issuer DN"),        "<span class='font-monospace small'>" . ca_fmt_dn($parsed['issuer'] ?? []) . "</span>");
@@ -141,8 +160,37 @@ if ($parsed) {
 
 $content .= "</table>";
 
+// Parent CA selection / import — not applicable to self-signed roots
+$can_edit_parent = $can_edit && !empty($ca->certificate) && !$is_self_signed;
+if ($can_edit_parent) {
+    // only offer CAs of the same tenant whose key actually signed this certificate
+    $candidates = $Database->getObjectsQuery(
+        "SELECT id, name, certificate, expires FROM cas WHERE t_id = ? AND id != ? ORDER BY name ASC",
+        [(int)$ca->t_id, $ca_id]
+    );
+    $options = "<option value=''>" . _("None") . "</option>";
+    foreach ($candidates as $c) {
+        if (!$Certificates->ca_is_signed_by($ca->certificate, (string)$c->certificate)) continue;
+        $selected = (int)$c->id === (int)$ca->parent_ca_id ? " selected" : "";
+        $label    = $c->name . ($c->expires ? " (" . _("expires") . " " . substr($c->expires, 0, 10) . ")" : "");
+        $options .= "<option value='" . (int)$c->id . "'{$selected}>" . htmlspecialchars($label) . "</option>";
+    }
+
+    $content .= "<div class='mt-3 border-top pt-3'>";
+    $content .= "<small class='text-muted text-uppercase fw-bold d-block mb-2'>" . _("Parent CA") . "</small>";
+    $content .= "<label class='form-label small' for='ca-parent-id'>" . _("Select an existing CA") . "</label>";
+    $content .= "<select id='ca-parent-id' class='form-select form-select-sm mb-2'>{$options}</select>";
+    $content .= "<label class='form-label small' for='ca-parent-pem'>" . _("Or add the parent certificate (no private key needed)") . "</label>";
+    $content .= "<input type='file' id='ca-parent-file' class='form-control form-control-sm mb-2' accept='.pem,.crt,.cer'>";
+    $content .= "<textarea id='ca-parent-pem' class='form-control form-control-sm mb-2' rows='4' style='font-family:monospace;font-size:11px;'"
+              . " placeholder='-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----'></textarea>";
+    $content .= "<button type='button' class='btn btn-sm btn-primary' id='ca-parent-save'>" . _("Save parent CA") . "</button>";
+    $content .= "<span id='ca-parent-result' class='ms-2 small'></span>";
+    $content .= "</div>";
+}
+
 // Notification flags (admins and permission >= 3 can edit)
-$can_edit_flags = ($user->admin == "1" || (int)$user->permission >= 3);
+$can_edit_flags = $can_edit;
 $chk_updates = $ca->ignore_updates ? " checked" : "";
 $chk_expiry  = $ca->ignore_expiry  ? " checked" : "";
 
@@ -186,6 +234,36 @@ document.getElementById('ca-view-copy-pem').addEventListener('click', function()
     });
 });
 <?php endif; ?>
+<?php if ($can_edit_parent): ?>
+document.getElementById('ca-parent-file').addEventListener('change', function() {
+    if (!this.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function(e) { document.getElementById('ca-parent-pem').value = e.target.result; };
+    reader.readAsText(this.files[0]);
+});
+document.getElementById('ca-parent-save').addEventListener('click', function() {
+    var btn    = this;
+    var result = document.getElementById('ca-parent-result');
+    var fail   = function(message) {
+        btn.disabled = false;
+        result.className = 'ms-2 small text-danger';
+        result.textContent = message;
+    };
+    btn.disabled = true;
+    result.textContent = '';
+    $.post('/route/ajax/ca/set-parent.php', {
+        ca_id:        <?php print (int)$ca_id; ?>,
+        parent_ca_id: document.getElementById('ca-parent-id').value,
+        cert_pem:     document.getElementById('ca-parent-pem').value.trim(),
+        csrf_token:   <?php print json_encode($User->create_csrf_token()); ?>
+    }, function(data) {
+        if (data.status !== 'ok') { fail(data.message || <?php print json_encode(_("Error.")); ?>); return; }
+        result.className = 'ms-2 small text-success';
+        result.textContent = <?php print json_encode(_("Saved.")); ?>;
+        setTimeout(function() { location.reload(); }, 800);
+    }, 'json').fail(function() { fail(<?php print json_encode(_("Request failed.")); ?>); });
+});
+<?php endif; ?>
 <?php if ($can_edit_flags): ?>
 document.getElementById('ca-flags-save').addEventListener('click', function() {
     var btn    = this;
@@ -197,7 +275,7 @@ document.getElementById('ca-flags-save').addEventListener('click', function() {
         ignore_expiry:  document.getElementById('ca-flag-ignore-expiry').checked  ? 1 : 0
     }, function(data) {
         btn.disabled = false;
-        if (data.success) {
+        if (data.status === 'ok') {
             result.className = 'ms-2 small text-success';
             result.textContent = <?php print json_encode(_("Saved.")); ?>;
         } else {
