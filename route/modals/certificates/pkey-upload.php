@@ -7,6 +7,7 @@
 
 require('../../../functions/autoload.php');
 $User->validate_session(false, false, false);
+$User->validate_user_permissions(3, true);
 $csrf_token = $User->create_csrf_token();
 
 $cert_id = (int) ($_GET['cert_id'] ?? 0);
