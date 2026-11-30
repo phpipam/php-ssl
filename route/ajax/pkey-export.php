@@ -15,6 +15,13 @@ header('Content-Type: application/json');
 
 $User->validate_session(false, false, false);
 
+// private key export requires permission level 3+
+if (!$User->get_user_permissions(3)) {
+    http_response_code(403);
+    print json_encode(['status' => 'error', 'message' => _("Insufficient permissions")]);
+    exit;
+}
+
 $body     = json_decode(file_get_contents('php://input'), true);
 $cert_id  = (int) ($body['certificate_id'] ?? 0);
 $format   = $body['format'] ?? 'pem';

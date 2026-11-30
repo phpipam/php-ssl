@@ -13,6 +13,12 @@ ob_clean();
 
 $User->validate_session(false, false, false);
 
+// private key download requires permission level 3+
+if (!$User->get_user_permissions(3)) {
+    http_response_code(403);
+    exit(_("Insufficient permissions"));
+}
+
 $cert_id = (int) ($_GET['cert_id'] ?? 0);
 
 if ($cert_id <= 0) {
