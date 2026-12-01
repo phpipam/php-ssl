@@ -18,13 +18,13 @@ $User->validate_tenant (false, true);
 # strip tags
 $_GET = $User->strip_input_tags ($_GET);
 
-# fetch certificate
-$certificate = $Certificates->get_certificate ($_GET['serial'], $_params['tenant']);
+# fetch certificate by id - the same serial can exist in several zones and tenants
 $tenant      = $Tenants->get_tenant_by_href ($_GET['tenant']);
+$certificate = $Common->validate_int(@$_GET['cert_id']) ? $Database->getObject("certificates", $_GET['cert_id']) : null;
 
-# validate cert
-if(is_null($certificate)) {
-	$Result->show("danger", _("Invalid serial").".", true, true, false, false);
+# validate cert - non-admins can only remove certificates of their own tenant
+if(is_null($certificate) || ($user->admin != "1" && $certificate->t_id != $user->t_id)) {
+	$Result->show("danger", _("Invalid certificate").".", true, true, false, false);
 }
 
 # validate tenant
@@ -32,14 +32,11 @@ if(is_null($tenant)) {
 	$Result->show("danger", _("Invalid tenant").".", true, true, false, false);
 }
 
-# refetch - needed for logging, raw object
-$certificate = $Certificates->get_certificate ($_GET['serial'], $_params['tenant'], false);
-
 # ok, validations passed, remove
 try {
 	$Database->deleteObject("certificates", $certificate->id);
 	// Write log :: object, object_id, tenant_id, user_id, action, public, text
-	$Log->write ("certificates", $certificate->id, $tenant->id, $user->id, "delete", true, "Certificate serial ".$certificate->serial." deleted", json_encode(["certificates"=>["0"=>$certificate]]), NULL, true);
+	$Log->write ("certificates", $certificate->id, $certificate->t_id, $user->id, "delete", true, "Certificate serial ".$certificate->serial." deleted", json_encode(["certificates"=>["0"=>$certificate]]), NULL, true);
 
 } catch (Exception $e) {
 	$Result->show("danger", $e->getMessage(), true, true, false, false);

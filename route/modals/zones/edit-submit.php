@@ -37,6 +37,9 @@ $Result->show("danger", _("Invalid zone").".", true, false, false, false);
 // validate tenant
 if($tenant===null)
 $Result->show("danger", _("Invalid tenant").".", true, false, false, false);
+# an existing zone must belong to the tenant
+if($_POST['action']!=="add" && $zone->t_id != $tenant->id)
+$Result->show("danger", _("Invalid zone").".", true, false, false, false);
 // validate name
 if($_POST['action']!=="delete") {
 	if ($Common->validate_hostname($_POST['name'])===false)

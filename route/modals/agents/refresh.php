@@ -35,7 +35,7 @@ if($user->admin != "1" && $user->t_id!=$_GET['tenant']) {
 	$btn_text = "";
 }
 # validate agent
-elseif (is_null($agent)) {
+elseif (is_null($agent) || ($user->admin != "1" && $agent->t_id != $user->t_id)) {
 	# content
 	$content = [];
 	$content[] = $Result->show("danger", _("Invalid agent"), false, false, true);

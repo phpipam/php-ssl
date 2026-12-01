@@ -24,6 +24,7 @@ $User->validate_tenant (false, true);
 $tenant = $Tenants->get_tenant_by_href ($_GET['tenant']);
 # get host
 $host = $Zones->get_host ($_GET['host_id']);
+$zone = is_null($host) ? null : $Zones->get_zone_raw ($host->z_id);
 
 // title
 $title = $_GET['type']=="ignore" ? _("Ignore host check") : _("Mute host");
@@ -32,8 +33,8 @@ $content = [];
 
 # try to fetch certificate
 try {
-	// validate
-	if(is_null($host)) {
+	// validate - the host must belong to the tenant
+	if(is_null($zone) || is_null($tenant) || $zone->t_id != $tenant->id) {
 		throw new exception ('Invalid host');
 	}
     // update

@@ -28,8 +28,10 @@ if(!$Common->validate_int($_GET['host_id'])) {
 else {
 	$host   = $Database->getObject("hosts", $_GET['host_id']);
 	$tenant = $Tenants->get_tenant_by_href ($_GET['tenant']);
+	$zone   = is_null($host) ? null : $Zones->get_zone_raw ($host->z_id);
 
-	if(is_null($host) || is_null($tenant)) {
+	# the host must belong to the tenant
+	if(is_null($zone) || is_null($tenant) || $zone->t_id != $tenant->id) {
 		$content  = [$Result->show("danger", _("Invalid host or tenant"), false, false, true)];
 		$btn_text = "";
 	}

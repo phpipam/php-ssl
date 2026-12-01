@@ -22,8 +22,9 @@ $_GET = $User->strip_input_tags ($_GET);
 
 # fetch zone
 $zone = $Zones->get_zone ($_GET['tenant'], $_GET['zone_id']);
-# fetch hosts
-$zone_hosts = $Zones->get_zone_hosts ($_GET['zone_id']);
+# validate zone - get_zone only returns zones of this tenant
+if($zone===null)
+$Result->show("danger", _("Invalid zone").".", true, true, false, false);
 
 
 # title
@@ -32,7 +33,7 @@ $title = _("Zone hosts removal");
 # ok, validations passed, insert
 try {
 	// get old hosts
-	$old_hosts = $Database->getObjectsQuery("select * from hosts where z_id = ?", $_GET['zone_id']);
+	$old_hosts = $Database->getObjectsQuery("select * from hosts where z_id = ?", $zone->id);
 
 	// do we have some ?
 	if(sizeof($old_hosts)==0) {
@@ -43,13 +44,13 @@ try {
 	}
 	else {
 		// delete
-		$Database->runQuery("delete from hosts where z_id = ?", $_GET['zone_id']);
+		$Database->runQuery("delete from hosts where z_id = ?", $zone->id);
 		// ok
 		$content[] = $Result->show("success", _("All hosts in zone removed").".", false, false, true, true);
 		// header
 		$header_class = "success";
 		// Write log :: object, object_id, tenant_id, user_id, action, public, text
-		$Log->write ("zones", $_GET['zone_id'], $user->t_id, $user->id, "truncate", true, "Zone truncated", json_encode(["hosts"=>$old_hosts]), NULL, true);
+		$Log->write ("zones", $zone->id, $user->t_id, $user->id, "truncate", true, "Zone truncated", json_encode(["hosts"=>$old_hosts]), NULL, true);
 
 		// revert ?
 		$content[] = "<a class='btn btn-sm btn-outline-info float-right pull-right' href='/".$user->href."/logs/".$Log->last_id."/'>"._("Rollback")."</a>";

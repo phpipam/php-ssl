@@ -35,9 +35,9 @@ if($tenant===null) {
 	$Result->show("danger", _("Invalid tenant").".", true, false, false, false);
 }
 
-# validate host
-if($host===null) {
-	$Result->show("danger", _("Invalid tenant").".", true, false, false, false);
+# validate host - must belong to the zone
+if($host===null || $host->z_id!=$zone->id) {
+	$Result->show("danger", _("Invalid hostname").".", true, false, false, false);
 }
 
 # ok, validations passed, remove

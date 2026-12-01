@@ -49,7 +49,9 @@ else {
 	$title = _("AXFR test");
 
 	// calculate differences [create, remove, new etc]
-	if ($AXFR !== null) { $AXFR->calculate_diffs ($dns_params['zone_id'], $dns_params['check_ip']); }
+	// compare only against hosts of a zone that belongs to this tenant
+	$diff_zone = $Zones->get_zone ($_params['tenant'], (int) ($dns_params['zone_id'] ?? 0));
+	if ($AXFR !== null) { $AXFR->calculate_diffs ($diff_zone===null ? 0 : $diff_zone->id, $dns_params['check_ip']); }
 
 	// table
 	$content[] = "<table class='table table-hover align-top table-sm' data-toggle='table' data-mobile-responsive='true' data-check-on-init='true' data-classes='table table-hover table-sm' data-cookie='false' data-cookie-id-table='axfr' data-pagination='true' data-page-size='25' data-page-list='[25,50,250,500,All]' data-search='true' data-icons-prefix='fa' data-icon-size='xs' data-show-footer='false' data-smart-display='true' showpaginationswitch='true'>";
