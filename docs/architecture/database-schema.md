@@ -118,7 +118,7 @@ CAs discovered from scanned certificate chains, or manually imported.
 | Column | Notes |
 |---|---|
 | `ski` | Subject Key Identifier — used to match against `certificates.aki` |
-| `parent_ca_id` | Self-referencing FK for hierarchical chain display |
+| `parent_ca_id` | Self-referencing FK: the issuing CA, used for the hierarchy and for building chains. Set by scans or in the CA edit window |
 | `source` | `auto` (discovered from scan) or `manual` (imported) |
 | `ignore_updates` | If 1, the cert is not updated when a new version is discovered |
 | `ignore_expiry` | If 1, the expiry notification cron skips this CA |
@@ -136,7 +136,7 @@ CAs discovered from scanned certificate chains, or manually imported.
 
 ### `pkey` — Private keys
 
-Single-column table (`private_key_enc`). The encrypted private key is stored as a base64-encoded AES-256-GCM ciphertext. The encryption key comes from `$private_key_encryption_key[t_id]` in `config/config.php`. Referenced by `certificates`, `cas`, and `csrs`.
+Single-column table (`private_key_enc`). The encrypted private key is stored as a base64-encoded AES-256-GCM ciphertext. The encryption key comes from `$private_key_encryption_key[t_id]` in `config/config.php`. The encrypted PEM may itself be password protected (see [CA, CSR and private keys](../features/ca-csr-keys.md)). Referenced by `certificates`, `cas`, and `csrs`.
 
 ### `ssl_port_groups`
 

@@ -15,6 +15,9 @@ This directory contains the full documentation for **php-ssl**, a PHP 8.0+ SSL/T
 - [Database Schema](architecture/database-schema.md) — All tables, relationships, and key columns
 - [Class Reference](architecture/class-reference.md) — Every class: role, key methods, inheritance
 
+### Features
+- [CA, CSR and Private Keys](features/ca-csr-keys.md) — Parent CAs, certificate chains, key passwords and storage
+
 ### Operations
 - [Crontab Setup](operations/crontab-setup.md) — System crontab, in-app scheduling, manual runs
 - [Web Server](operations/apache-nginx.md) — Apache and nginx configuration, `public/` document root, rewrites
@@ -22,5 +25,5 @@ This directory contains the full documentation for **php-ssl**, a PHP 8.0+ SSL/T
 - [Troubleshooting](operations/troubleshooting.md) — Common problems and solutions
 
 ### Coming Soon
-- Features — Certificate scanning, CA management, DNS AXFR, agents, testssl.sh, notifications, private zones, WebAuthn, AD sync
+- Features — Certificate scanning, DNS AXFR, agents, testssl.sh, notifications, private zones, WebAuthn, AD sync
 - Development — Coding conventions, adding routes, migrations, frontend

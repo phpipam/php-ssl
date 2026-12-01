@@ -77,6 +77,9 @@ Certificate CRUD and status logic.
 | `get_certificate_hosts($cert_id)` | All hosts assigned to a certificate |
 | `get_expired($days, $after_days)` | Certificates expiring soon or recently expired |
 | `is_issuer_ignored($aki, $tenant_id, $type)` | Whether a certificate's issuer is on the ignored list |
+| `get_chain($cert_pem, $stored_chain, $tenant_id)` | Verified chain of a certificate: the stored chain if its signatures match, else built from the tenant's CAs; empty if only the leaf is known |
+| `ca_is_signed_by($cert_pem, $parent_pem)` | Whether the certificate's signature was made by the parent |
+| `pkey_has_password($stored, $tenant_id)` | Whether a stored private key is password protected; `null` if it cannot be decrypted |
 
 **Status code meanings:**
 
@@ -103,6 +106,8 @@ Zone and host management.
 | `get_zone($tenant_href, $zone_name)` | Single zone by tenant+name |
 | `get_zone_hosts($zone_id)` | All non-ignored hosts in a zone |
 | `get_tenant_agents($tenant_id)` | All agents available to a tenant |
+| `has_zone_access($zone)` | Whether the user may access this zone (private zone rules; tenant is not checked) |
+| `has_zone_id_access($zone_id)` | Same for a zone id; `true` if the zone does not exist |
 | `is_host_inside_domain($hostname, $zone)` | Validates that a hostname belongs to the zone domain |
 
 ---
@@ -115,9 +120,10 @@ Session-based authentication, role checking, and permission validation.
 
 | Method | Description |
 |---|---|
-| `validate_session($redirect, $json, $ajax)` | Require a valid session; redirect or return JSON error if not |
-| `validate_user_permissions($level, $die)` | Require minimum permission level |
-| `validate_tenant($die, $json)` | Verify the URL tenant matches the user's tenant (or admin) |
+| `validate_session($require_admin, $is_popup, $is_popup_result)` | Require a valid session (optionally a system admin); redirect or show an error if not |
+| `validate_user_permissions($level, $popup)` | Require a minimum permission level; shows an error and exits otherwise |
+| `get_user_permissions($level)` | Whether the user has at least this level |
+| `validate_tenant($modal, $modal2)` | Verify the requested tenant matches the user's tenant (or admin). Does not check who owns a record |
 | `get_current_user()` | Returns the current `$user` object |
 | `create_csrf_token()` | Generate a CSRF token for a form |
 | `validate_csrf_token()` | Validate a submitted CSRF token; die on failure |
@@ -144,6 +150,8 @@ $Log->write($object, $object_id, $tenant_id, $user_id, $action, $public, $text, 
 ```
 
 The `$old_json` / `$new_json` parameters are only stored when `$log_object = true` in `config/config.php`.
+
+**Reading:** `get_log_by_id($id, $user)` returns a log entry only if it belongs to the user's tenant (admins: any) and is not hidden by private zone rules. Use `private_zone_filter($user)` in other queries on the `logs` table.
 
 ---
 

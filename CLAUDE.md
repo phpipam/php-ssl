@@ -251,6 +251,8 @@ Tabler 1.7.5 (Bootstrap-based admin UI) + jQuery 3.6.0 + Bootstrap-table 1.26.0.
 - Private keys in `pkey` table are shared across certificates, CAs, and CSRs by `pkey_id` FK
 - `route/ajax/ca/` and `route/ajax/csr/` subdirectories contain feature-specific AJAX endpoints
 - CSR templates (`csr_templates` table) allow saving reusable subject/extension profiles
+- `Certificates::get_chain()` returns a signature-verified chain (stored chain, else built from `cas`); parent CAs can be set manually via `route/ajax/ca/set-parent.php`
+- Stored private key PEMs may additionally be password protected (`Certificates::pkey_has_password()`). See `docs/features/ca-csr-keys.md`
 
 ### WebAuthn / Passkeys
 
@@ -258,6 +260,16 @@ Tabler 1.7.5 (Bootstrap-based admin UI) + jQuery 3.6.0 + Bootstrap-table 1.26.0.
 - Passkeys stored in `passkeys` table per user
 - AJAX endpoints: `route/ajax/passkey/` (register, challenge, auth, delete)
 - Users can have `force_passkey` flag set by admin to require passkey login
+
+### Endpoint Access Checks
+
+Every `route/ajax/` and `route/modals/` file is reachable by URL; disabled buttons are not protection. Each endpoint that reads or changes a record must check:
+1. session (`$User->validate_session()`)
+2. permission level — `validate_user_permissions($level, true)`, or `get_user_permissions($level)` + HTTP 403 in JSON endpoints (private keys: 3)
+3. tenant ownership of the record itself — `$User->validate_tenant()` only checks the tenant named in the request. Compare the record's (or its zone's) `t_id`, and that related ids belong together (host ↔ zone)
+4. private zone access — `$Zones->has_zone_access($zone)` / `$Zones->has_zone_id_access($z_id)`; for logs `$Log->private_zone_filter($user)`
+
+Select records by id, never by non-unique values such as a certificate serial. Level matrix: `docs/architecture/multi-tenancy.md`.
 
 ### Private Zones
 
@@ -267,8 +279,9 @@ Zones can be marked private at creation time (`private_zone_uid` column on `zone
 - Admins **cannot** see private zones belonging to other users; the zones page shows a note if hidden private zones exist
 - Impersonation (`$_SESSION['impersonate_original']` is set) blocks all private zone access — even the impersonated user's own private zones are hidden
 - Cron scripts still scan private zones but send notifications only to the zone creator (no tenant-wide recipients, no BCC leakage)
-- Private zone filtering is applied consistently in: `Zones::get_all()`, `Zones::search_zone_hosts()`, `Certificates::get_expired()`, `route/ajax/zone-hosts.php`, `route/ajax/certificates.php`, `route/ajax/logs.php`
-- Logs filter uses both a live-table subquery (for existing records) and `JSON_EXTRACT(json_object_old, '$.hosts.0.z_id')` fallback (for deleted records, relies on `$log_object = true`)
+- Private zone filtering of lists: `Zones::get_all()`, `Zones::search_zone_hosts()`, `Certificates::get_expired()`, `route/ajax/zone-hosts.php`, `route/ajax/certificates.php`
+- Endpoints addressing a zone, host or certificate by id use `Zones::has_zone_access()` / `has_zone_id_access()`
+- Logs filter (`Log::private_zone_filter()`, used by the list and `get_log_by_id()`) uses both a live-table subquery (for existing records) and `json_extract(..., '$.hosts[0].z_id')` fallback on the old/new log object (for deleted records, relies on `$log_object = true`)
 - Access checks in `route/zones/zone/index.php`, `route/certificates/certificate.php`, and `route/modals/zones/edit-submit.php` set the zone/cert to `null` if access is denied
 
 ### Admin Impersonation
