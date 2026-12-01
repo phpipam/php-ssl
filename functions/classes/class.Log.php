@@ -244,6 +244,32 @@ class Log extends Common
 	}
 
 	/**
+	 * SQL condition excluding log entries of private zones, and of their hosts and
+	 * certificates, which the user cannot access (during impersonation: all private zones).
+	 * @method private_zone_filter
+	 * @param  object $user
+	 * @return string condition on the logs table, starting with " and"
+	 */
+	public function private_zone_filter($user): string
+	{
+		$zones = "select id from zones where private_zone_uid is not null";
+		if (!isset($_SESSION['impersonate_original'])) {
+			$zones .= " and private_zone_uid != " . (int) $user->id;
+		}
+
+		$conditions = ["(object = 'zones' and object_id in ($zones))"];
+		foreach (['hosts', 'certificates'] as $table) {
+			// zone id stored in the logged object, for records that no longer exist
+			$path        = '$.' . $table . '[0].z_id';
+			$logged_zone = "json_unquote(coalesce(json_extract(json_object_old, '$path'), json_extract(json_object_new, '$path')))";
+			$conditions[] = "(object = '$table' and (object_id in (select id from $table where z_id in ($zones)) or $logged_zone in ($zones)))";
+		}
+
+		// coalesce: a missing object_id or JSON value must not exclude the entry
+		return " and not coalesce((" . implode(" or ", $conditions) . "), 0)";
+	}
+
+	/**
 	 * Get specific log
 	 * @method get_log_by_id
 	 * @param  int $id
@@ -254,10 +280,11 @@ class Log extends Common
 	{
 		try {
 			// fetch
+			$private = $this->private_zone_filter($user);
 			if ($user->admin == "1")
-				$log = $this->Database->getObjectQuery("select * from logs where id = ?", [$id]);
+				$log = $this->Database->getObjectQuery("select * from logs where id = ?" . $private, [$id]);
 			else
-				$log = $this->Database->getObjectQuery("select * from logs where id = ? and object_t_id = ?", [$id, $user->t_id]);
+				$log = $this->Database->getObjectQuery("select * from logs where id = ? and object_t_id = ?" . $private, [$id, $user->t_id]);
 			// return
 			return $log;
 

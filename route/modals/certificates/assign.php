@@ -31,18 +31,20 @@ else {
 	$zone   = is_null($host) ? null : $Zones->get_zone_raw ($host->z_id);
 
 	# the host must belong to the tenant
-	if(is_null($zone) || is_null($tenant) || $zone->t_id != $tenant->id) {
+	if(!$Zones->has_zone_access($zone) || is_null($tenant) || $zone->t_id != $tenant->id) {
 		$content  = [$Result->show("danger", _("Invalid host or tenant"), false, false, true)];
 		$btn_text = "";
 	}
 	else {
 		# fetch all certificates for this tenant
 		$certs = $Database->getObjectsQuery(
-			"SELECT c.id, c.serial, c.expires, c.is_manual, c.certificate, c.z_id, z.name as zone_name
+			"SELECT c.id, c.serial, c.expires, c.is_manual, c.certificate, c.z_id, z.name as zone_name, z.private_zone_uid
 			 FROM certificates c JOIN zones z ON c.z_id = z.id
 			 WHERE c.t_id = :t_id ORDER BY c.expires DESC",
 			['t_id' => $tenant->id]
 		);
+		# hide certificates from private zones of other users
+		$certs = array_values(array_filter($certs, fn($c) => $Zones->has_zone_access($c)));
 
 		// Score each cert: zone match (+2), hostname/SAN match (+4)
 		$hostname = strtolower($host->hostname);

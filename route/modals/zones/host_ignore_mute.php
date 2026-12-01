@@ -34,7 +34,7 @@ $content = [];
 # try to fetch certificate
 try {
 	// validate - the host must belong to the tenant
-	if(is_null($zone) || is_null($tenant) || $zone->t_id != $tenant->id) {
+	if(!$Zones->has_zone_access($zone) || is_null($tenant) || $zone->t_id != $tenant->id) {
 		throw new exception ('Invalid host');
 	}
     // update

@@ -23,7 +23,7 @@ $tenant      = $Tenants->get_tenant_by_href ($_GET['tenant']);
 $certificate = $Common->validate_int(@$_GET['cert_id']) ? $Database->getObject("certificates", $_GET['cert_id']) : null;
 
 # validate cert - non-admins can only remove certificates of their own tenant
-if(is_null($certificate) || ($user->admin != "1" && $certificate->t_id != $user->t_id)) {
+if(is_null($certificate) || ($user->admin != "1" && $certificate->t_id != $user->t_id) || !$Zones->has_zone_id_access($certificate->z_id)) {
 	$Result->show("danger", _("Invalid certificate").".", true, true, false, false);
 }
 

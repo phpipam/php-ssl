@@ -40,7 +40,7 @@ else {
 $title = _("Import certificate");
 
 # error — specific zone requested but not found
-if ($has_zone && (is_null($zone) || is_null($tenant))) {
+if ($has_zone && (!$Zones->has_zone_access($zone) || is_null($tenant))) {
 	$content   = [];
 	$content[] = $Result->show("danger", _("Invalid zone"), false, false, true);
 	$btn_text  = "";

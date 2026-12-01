@@ -37,6 +37,9 @@ try {
 	$execution_time = date('Y-m-d H:i:s');
     // fetch hosts
 	$host = $Database->getObjectQuery("select *,h.id as host_id,z.name as zone_name,a.name as agname,z.t_id as t_id from agents as a, `hosts` as h, `zones` as z where h.`z_id` = z.id and z.agent_id = a.id and z.`t_id` = ? and h.ignore = 0 and h.id = ?", [$tenant->id, $_GET['host_id']]);
+	if($host===null || !$Zones->has_zone_id_access($host->z_id)) {
+		throw new Exception (_("Invalid host"));
+	}
 
 	// fetch cert
 	$host_certificate = $SSL->fetch_website_certificate ($host, $execution_time, $tenant->id);

@@ -169,6 +169,37 @@ class Zones extends Common
 	}
 
 	/**
+	 * Checks if the current user may access a zone. A private zone is only accessible
+	 * to its creator, and never during impersonation.
+	 * Tenant ownership is not checked here.
+	 * @method has_zone_access
+	 * @param  object|null $zone
+	 * @return bool false also if there is no zone
+	 */
+	public function has_zone_access($zone): bool
+	{
+		if (empty($zone)) {
+			return false;
+		}
+		if (empty($zone->private_zone_uid)) {
+			return true;
+		}
+		return $this->user && $zone->private_zone_uid == $this->user->id && !isset($_SESSION['impersonate_original']);
+	}
+
+	/**
+	 * Private zone check for records referencing a zone, e.g. certificates
+	 * @method has_zone_id_access
+	 * @param  int|null $zone_id
+	 * @return bool true if the zone does not exist
+	 */
+	public function has_zone_id_access($zone_id): bool
+	{
+		$zone = $this->get_zone_raw((int) $zone_id);
+		return empty($zone) || $this->has_zone_access($zone);
+	}
+
+	/**
 	 * Makes sure added hostname is inside domain !
 	 * @method is_host_inside_domain
 	 * @param  string $hostname

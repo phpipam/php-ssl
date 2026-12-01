@@ -23,7 +23,7 @@ $_GET = $User->strip_input_tags ($_GET);
 # fetch zone
 $zone = $Zones->get_zone ($_GET['tenant'], $_GET['zone_id']);
 # validate zone - get_zone only returns zones of this tenant
-if($zone===null)
+if(!$Zones->has_zone_access($zone))
 $Result->show("danger", _("Invalid zone").".", true, true, false, false);
 
 

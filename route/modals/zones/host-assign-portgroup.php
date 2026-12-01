@@ -33,7 +33,7 @@ $port_groups = isset($all_port_groups[$zone->t_id]) ? $all_port_groups[$zone->t_
 $title = _("Assign portgroup");
 
 # invalid zone
-if ($zone===null) {
+if (!$Zones->has_zone_access($zone)) {
 	$content = [];
 	$content[] = $Result->show("danger", _("Invalid zone"), false, false, true);
 	$btn_text = "";

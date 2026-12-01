@@ -22,7 +22,7 @@ if ($user->admin == "1") {
     $cert = $Database->getObjectQuery("SELECT * FROM certificates WHERE id = ? AND t_id = ?", [$cert_id, $user->t_id]);
 }
 
-if (!$cert || !$cert->pkey_id) {
+if (!$cert || !$cert->pkey_id || !$Zones->has_zone_id_access($cert->z_id)) {
     $Modal->modal_print(_("Error"), "<div class='alert alert-danger'>" . _("No private key stored for this certificate.") . "</div>", "", "", false, "danger");
     exit;
 }

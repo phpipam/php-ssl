@@ -24,6 +24,9 @@ $User->validate_tenant (false, true);
 $tenant = $Tenants->get_tenant_by_href ($_GET['tenant']);
 # fetch zone
 $zone = $Zones->get_zone ($_GET['tenant'], $_GET['zone_id']);
+# validate zone
+if(!$Zones->has_zone_access($zone))
+$Result->show("danger", _("Invalid zone").".", true, true, false, false);
 # fetch hosts
 $zone_hosts = $Database->getObjectsQuery("select *,h.id as host_id from `hosts` as h, `zones` as z, agents as a where h.`z_id` = z.id and z.agent_id = a.id and z.`t_id` = ? and h.ignore = 0 and h.`z_id` = ?", [$tenant->id, $zone->id]);
 

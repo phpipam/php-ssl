@@ -53,7 +53,7 @@ if ($user->admin == "1") {
     $zone = $Database->getObjectQuery("SELECT * FROM zones WHERE id = ? AND t_id = ?", [$zone_id, $user->t_id]);
 }
 
-if (!$zone) {
+if (!$Zones->has_zone_access($zone)) {
     print json_encode(['status' => 'error', 'message' => _("Zone not found.")]);
     exit;
 }

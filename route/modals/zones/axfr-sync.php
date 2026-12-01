@@ -13,6 +13,9 @@ $User->validate_tenant (true);
 
 # fetch zone details
 $zone = $Zones->get_zone ($_params['tenant'], $_GET['zone_name']);
+# validate zone
+if(!$Zones->has_zone_access($zone))
+$Result->show("danger", _("Invalid zone").".", true, true, false, false);
 
 try {
 	// init class

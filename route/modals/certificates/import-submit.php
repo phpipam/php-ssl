@@ -27,7 +27,7 @@ $Result->show("danger", _("Invalid zone") . ".", true, false, false, false);
 
 # fetch zone
 $zone = $Zones->get_zone_raw ($_POST['zone_id']);
-if(is_null($zone))
+if(!$Zones->has_zone_access($zone))
 $Result->show("danger", _("Invalid zone") . ".", true, false, false, false);
 
 # fetch tenant

@@ -25,7 +25,7 @@ $zone   = $Zones->get_zone ($_POST['tenant'], $_POST['zone_id']);
 $host   = $Zones->get_host ($_POST['host_id']);
 
 # validate zone id
-if($Common->validate_int($_POST['zone_id'])===false || $zone===NULL) {
+if($Common->validate_int($_POST['zone_id'])===false || !$Zones->has_zone_access($zone)) {
 	$Result->show("danger", _("Invalid zone").".", true, false, false, false);
 }
 # validate tenant

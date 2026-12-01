@@ -119,7 +119,7 @@ if (!empty($cert_pem)) {
     } else {
         $zone = $Database->getObjectQuery("SELECT * FROM zones WHERE id = ? AND t_id = ?", [$zone_id, (int)$user->t_id]);
     }
-    if (!$zone) {
+    if (!$Zones->has_zone_access($zone)) {
         print json_encode(['status' => 'error', 'message' => _("Zone not found.")]);
         exit;
     }
@@ -213,17 +213,17 @@ if ($cert_parsed !== null && $zone !== null) {
     // Admins may have saved the CSR under their own t_id while the cert lives in another tenant
     if ($user->admin == "1") {
         $tenant_certs = $Database->getObjectsQuery(
-            "SELECT id, certificate, t_id FROM certificates WHERE certificate != '' AND certificate IS NOT NULL",
+            "SELECT id, certificate, t_id, z_id FROM certificates WHERE certificate != '' AND certificate IS NOT NULL",
             []
         );
     } else {
         $tenant_certs = $Database->getObjectsQuery(
-            "SELECT id, certificate, t_id FROM certificates WHERE t_id = ? AND certificate != '' AND certificate IS NOT NULL",
+            "SELECT id, certificate, t_id, z_id FROM certificates WHERE t_id = ? AND certificate != '' AND certificate IS NOT NULL",
             [$t_id]
         );
     }
     foreach ($tenant_certs as $tc) {
-        if (!empty($tc->certificate) && openssl_x509_check_private_key($tc->certificate, $pkey_res)) {
+        if (!empty($tc->certificate) && openssl_x509_check_private_key($tc->certificate, $pkey_res) && $Zones->has_zone_id_access($tc->z_id)) {
             $Database->runQuery("UPDATE csrs SET cert_id = ?, status = 'signed' WHERE id = ?", [$tc->id, $csr_db_id]);
             // Also store pkey_id on the certificate if we encrypted the key
             if ($pkey_id !== null) {

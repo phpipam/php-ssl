@@ -26,7 +26,7 @@ $tenant = $Tenants->get_tenant_by_href ($_GET['tenant']);
 $host = $Zones->get_host ($_GET['host_id']);
 
 # validate id
-if($Common->validate_int($_GET['host_id'])===false || $zone===null) {
+if($Common->validate_int($_GET['host_id'])===false || !$Zones->has_zone_access($zone)) {
 	$Result->show("danger", _("Invalid hostname").".", true, false, false, false);
 }
 

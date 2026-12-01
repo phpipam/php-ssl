@@ -58,7 +58,7 @@ if ($renew_cert_id > 0) {
     } else {
         $renew_cert = $Database->getObjectQuery("SELECT * FROM certificates WHERE id = ? AND t_id = ?", [$renew_cert_id, $user->t_id]);
     }
-    if ($renew_cert) {
+    if ($renew_cert && $Zones->has_zone_id_access($renew_cert->z_id)) {
         $is_renew   = true;
         $renew_t_id = (int)$renew_cert->t_id;
         $parsed     = openssl_x509_parse($renew_cert->certificate);

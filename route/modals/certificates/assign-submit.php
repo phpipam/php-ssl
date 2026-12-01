@@ -39,12 +39,12 @@ $Result->show("danger", _("Invalid tenant") . ".", true, false, false, false);
 
 # host must belong to the same tenant
 $zone = $Zones->get_zone_raw ($host->z_id);
-if(is_null($zone) || $zone->t_id != $tenant->id)
+if(!$Zones->has_zone_access($zone) || $zone->t_id != $tenant->id)
 $Result->show("danger", _("Invalid host") . ".", true, false, false, false);
 
 # fetch certificate — must belong to the same tenant
 $cert = $Database->getObject("certificates", $_POST['certificate_id']);
-if(is_null($cert) || $cert->t_id != $tenant->id)
+if(is_null($cert) || $cert->t_id != $tenant->id || !$Zones->has_zone_id_access($cert->z_id))
 $Result->show("danger", _("Invalid certificate") . ".", true, false, false, false);
 
 # assign certificate to host

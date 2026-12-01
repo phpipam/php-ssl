@@ -23,7 +23,7 @@ $_POST = $User->strip_input_tags($_POST);
 $zone   = $Zones->get_zone($_POST['tenant'], (int) $_POST['zone_id']);
 $tenant = $Tenants->get_tenant_by_href($_POST['tenant']);
 
-if ($zone === null) {
+if (!$Zones->has_zone_access($zone)) {
     $Result->show("danger", _("Invalid zone") . ".", true, false, false, false);
 }
 if ($tenant === null) {

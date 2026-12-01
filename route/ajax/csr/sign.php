@@ -57,7 +57,7 @@ if (!$ca) {
 
 // Fetch and validate zone
 $zone = $Database->getObject("zones", $zone_id);
-if (!$zone) {
+if (!$Zones->has_zone_access($zone)) {
     print json_encode(['status' => 'error', 'message' => _("Zone not found.")]);
     exit;
 }

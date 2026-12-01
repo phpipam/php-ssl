@@ -42,6 +42,15 @@ if(!$User->validate_action($_GET['action'])) {
 	# btn
 	$btn_text = "";
 }
+# invalid zone, or a private zone of another user
+elseif ($_GET['action']!=="add" && !$Zones->has_zone_access($zone)) {
+	# content
+	$content      = [];
+	$content[]    = $Result->show("danger", _("Invalid zone"), false, false, true);
+	$header_class = "danger";
+	# btn
+	$btn_text = "";
+}
 else {
 	// content
 	$content = [];

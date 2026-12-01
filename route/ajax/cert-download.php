@@ -23,7 +23,7 @@ if ($user->admin == "1") {
     $cert = $Database->getObjectQuery("SELECT * FROM certificates WHERE id = ? AND t_id = ?", [$cert_id, $user->t_id]);
 }
 
-if (!$cert || empty($cert->certificate)) {
+if (!$cert || empty($cert->certificate) || !$Zones->has_zone_id_access($cert->z_id)) {
     http_response_code(404);
     print _("Certificate not found.");
     exit;

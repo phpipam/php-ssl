@@ -29,7 +29,7 @@ $tenant = $Tenants->get_tenant_by_href ($_GET['tenant']);
 $title = _("Import hosts");
 
 # invalid zone
-if ($zone === null) {
+if (!$Zones->has_zone_access($zone)) {
 	$content      = [];
 	$content[]    = $Result->show("danger", _("Invalid zone"), false, false, true);
 	$header_class = "danger";

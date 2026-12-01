@@ -38,7 +38,7 @@ if(!$User->validate_action($_GET['action'])) {
 	$btn_text = "";
 }
 # invalid zone
-elseif ($zone===null) {
+elseif (!$Zones->has_zone_access($zone)) {
 	# content
 	$content      = [];
 	$content[]    = $Result->show("danger", _("Invalid zone"), false, false, true);

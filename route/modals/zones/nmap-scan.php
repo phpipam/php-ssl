@@ -24,7 +24,7 @@ $tenant = $Tenants->get_tenant_by_href($_GET['tenant']);
 
 $title = _("Scan hosts");
 
-if ($zone === null) {
+if (!$Zones->has_zone_access($zone)) {
     $content      = [$Result->show("danger", _("Invalid zone"), false, false, true)];
     $header_class = "danger";
     $btn_text     = "";

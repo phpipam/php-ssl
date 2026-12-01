@@ -26,7 +26,7 @@ $zone = $Zones->get_zone ($_POST['tenant'], $_POST['zone_id']);
 $tenant = $Tenants->get_tenant_by_href ($_POST['tenant']);
 
 # validate zone id
-if($Common->validate_int($_POST['zone_id'])===false || $zone===null) {
+if($Common->validate_int($_POST['zone_id'])===false || !$Zones->has_zone_access($zone)) {
 	$Result->show("danger", _("Invalid zone").".", true, false, false, false);
 }
 # validate tenant
