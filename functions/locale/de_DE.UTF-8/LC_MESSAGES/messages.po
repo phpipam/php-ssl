@@ -3064,3 +3064,6 @@ msgstr "(optional — bei .pem leer lassen, um das aktuelle Passwort zu behalten
 
 msgid "Wrong or missing current key password."
 msgstr "Aktuelles Schlüsselpasswort falsch oder nicht angegeben."
+
+msgid "Only an administrator can change the connection settings of a domain with stored AD credentials"
+msgstr "Nur ein Administrator kann die Verbindungseinstellungen einer Domäne mit gespeicherten AD-Anmeldedaten ändern"

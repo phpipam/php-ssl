@@ -3099,3 +3099,6 @@ msgstr "(neobvezno — pri .pem pustite prazno, da ohranite trenutno geslo)"
 
 msgid "Wrong or missing current key password."
 msgstr "Trenutno geslo ključa je napačno ali manjka."
+
+msgid "Only an administrator can change the connection settings of a domain with stored AD credentials"
+msgstr "Nastavitve povezave domene s shranjenimi poverilnicami AD lahko spreminja samo skrbnik"

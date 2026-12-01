@@ -113,6 +113,15 @@ if($_POST['action']!=="add") {
 }
 
 # edit: check for actual changes
+# the stored AD password is sent to the domain controllers, so only an administrator
+# may change where and how it is sent
+if($_POST['action']==="edit" && $user->admin != "1" && strlen((string)$domain->adminPassword) > 0) {
+	foreach(['domain_controllers', 'port', 'use_ssl', 'use_tls'] as $k) {
+		if((string)$domain->$k !== (string)$update[$k])
+		$Result->show("danger", _("Only an administrator can change the connection settings of a domain with stored AD credentials").".", true, false, false, false);
+	}
+}
+
 if($_POST['action']==="edit") {
 	$is_change = false;
 	foreach(['name', 'type', 'active', 'port', 'use_ssl', 'use_tls', 'account_suffix', 'base_dn', 'domain_controllers', 'autocreateGroup'] as $k) {
