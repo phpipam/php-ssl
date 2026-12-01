@@ -3,6 +3,13 @@ require('../../functions/autoload.php');
 $User->validate_session(false, true, false);
 header('Content-Type: application/json');
 
+// changing scans requires permission level 2+
+if (!$User->get_user_permissions(2)) {
+    http_response_code(403);
+    print json_encode(['status' => 'error', 'message' => _("Insufficient permissions")]);
+    exit;
+}
+
 $action = $_POST['action'] ?? '';
 $id     = isset($_POST['id']) && is_numeric($_POST['id']) ? (int)$_POST['id'] : 0;
 

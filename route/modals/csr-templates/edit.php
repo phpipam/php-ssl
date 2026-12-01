@@ -7,6 +7,7 @@
 
 require('../../../functions/autoload.php');
 $User->validate_session(false, false, false);
+$User->validate_user_permissions(3, true);
 
 $_GET = $User->strip_input_tags($_GET);
 $tpl_id = (int)($_GET['id'] ?? 0);

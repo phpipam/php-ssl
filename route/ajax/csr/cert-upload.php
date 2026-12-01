@@ -7,6 +7,13 @@
 require('../../../functions/autoload.php');
 $User->validate_session(false, true, false);
 
+// importing a signed certificate requires permission level 3+
+if (!$User->get_user_permissions(3)) {
+    http_response_code(403);
+    print json_encode(['status' => 'error', 'message' => _("Insufficient permissions")]);
+    exit;
+}
+
 $body = json_decode(file_get_contents('php://input'), true);
 if (!is_array($body)) {
     print json_encode(['status' => 'error', 'message' => _("Invalid request.")]);

@@ -6,6 +6,7 @@
 
 require('../../../functions/autoload.php');
 $User->validate_session(false, false, false);
+$User->validate_user_permissions(3, true);
 
 $csr_id = (int) ($_GET['csr_id'] ?? 0);
 

@@ -2,6 +2,7 @@
 require('../../../functions/autoload.php');
 $User->validate_session(false, true, false);
 $User->validate_csrf_token();
+$User->validate_user_permissions(2, true);
 
 $is_admin     = $user->admin == "1";
 $hostname     = trim($_POST['hostname'] ?? '');

@@ -1,6 +1,7 @@
 <?php
 require('../../../functions/autoload.php');
 $User->validate_session(false, true, false);
+$User->validate_user_permissions(2, true);
 
 $hostname = $User->strip_input_tags($_GET['hostname'] ?? '');
 $port     = isset($_GET['port']) && is_numeric($_GET['port']) ? (int)$_GET['port'] : 443;

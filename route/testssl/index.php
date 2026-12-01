@@ -42,7 +42,7 @@ $flask_icon = $url_items['testssl']['icon'];
 
 <div style="margin-bottom:10px" class="d-flex align-items-center">
     <a href="/route/modals/testssl/request.php"
-       class="btn btn-sm bg-green-lt text-green"
+       class="btn btn-sm bg-green-lt text-green <?php print $User->get_user_permissions(2) ? '' : 'disabled'; ?>"
        data-bs-toggle="modal" data-bs-target="#modal1">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14"/><path d="M5 12l14 0"/></svg>
         <?php print _("Request new scan"); ?>
@@ -118,8 +118,9 @@ if (empty($groups)) {
 
             $tenant_href = $all_tenants[$s->tenant_id]->href ?? $_params['tenant'];
 
-            // Actions
+            // Actions — changing scans requires permission level 2+
             $actions = '';
+            $scan_disabled = $User->get_user_permissions(2) ? '' : 'disabled';
             if ($s->status === 'Completed') {
                 $actions .= "<a class='btn btn-sm bg-blue-lt text-blue me-1' href='/{$tenant_href}/testssl/{$s->hash}/'>" . _("Report") . "</a>";
             }
@@ -127,12 +128,12 @@ if (empty($groups)) {
                 $actions .= "<a class='btn btn-sm bg-danger-lt text-danger me-1' href='/{$tenant_href}/testssl/{$s->hash}/'>" . _("Details") . "</a>";
             }
             if (in_array($s->status, ['Completed', 'Cancelled', 'Error'], true)) {
-                $actions .= "<button class='btn btn-sm bg-green-lt text-green me-1 btn-testssl-retest' data-id='{$s->id}'>" . _("Retest") . "</button>";
+                $actions .= "<button class='btn btn-sm bg-green-lt text-green me-1 btn-testssl-retest' data-id='{$s->id}' {$scan_disabled}>" . _("Retest") . "</button>";
             }
             if ($s->status === 'Requested') {
-                $actions .= "<button class='btn btn-sm bg-warning-lt text-warning me-1 btn-testssl-cancel' data-id='{$s->id}'>" . _("Cancel") . "</button>";
+                $actions .= "<button class='btn btn-sm bg-warning-lt text-warning me-1 btn-testssl-cancel' data-id='{$s->id}' {$scan_disabled}>" . _("Cancel") . "</button>";
             }
-            $actions .= "<button class='btn btn-sm bg-danger-lt text-danger btn-testssl-delete' data-id='{$s->id}'>" . _("Delete") . "</button>";
+            $actions .= "<button class='btn btn-sm bg-danger-lt text-danger btn-testssl-delete' data-id='{$s->id}' {$scan_disabled}>" . _("Delete") . "</button>";
 
             print "<tr>";
             print "<td>".'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-flask text-muted"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M15 2a1 1 0 0 1 0 2v4.826l3.932 10.814l.034 .077a1.7 1.7 0 0 1 -.002 1.193l-.07 .162a1.7 1.7 0 0 1 -1.213 .911l-.181 .017h-11l-.181 -.017a1.7 1.7 0 0 1 -1.285 -2.266l.039 -.09l3.927 -10.804v-4.823a1 1 0 1 1 0 -2h6zm-2 2h-2v4h2v-4z" /></svg> '."<strong>" . htmlspecialchars($s->hostname) . "</strong></td>";

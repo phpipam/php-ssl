@@ -190,7 +190,7 @@ if (empty($groups)) {
             }
 
             if ($c->status !== 'signed' && $c->status !== 'rejected') {
-                $actions .= "<a class='btn btn-sm bg-success-lt text-success me-1'"
+                $actions .= "<a class='btn btn-sm bg-success-lt text-success me-1 {$user->actions_disabled}'"
                           . " href='/route/modals/csrs/upload-cert.php?csr_id={$csr_id}'"
                           . " data-bs-toggle='modal' data-bs-target='#modal1'>"
                           . "{$ul_icon} " . _(".crt") . "</a>";

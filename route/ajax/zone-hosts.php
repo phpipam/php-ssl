@@ -196,7 +196,7 @@ try {
 			}
 			$_testssl_dropdown_item = '<div class="dropdown-divider"></div>
 					<h6 class="dropdown-header">'._('testSSL').'</h6>
-					<a class="dropdown-item" href="/route/modals/testssl/request-host.php?hostname='.urlencode($h->hostname).'&port='.(int)$h->port.'&t_id='.(int)$h->t_id.'" data-bs-toggle="modal" data-bs-target="#modal1">'.$_flask_svg.' '._("Request testSSL scan").'</a>';
+					<a class="dropdown-item '.($User->get_user_permissions(2) ? '' : 'disabled').'" href="/route/modals/testssl/request-host.php?hostname='.urlencode($h->hostname).'&port='.(int)$h->port.'&t_id='.(int)$h->t_id.'" data-bs-toggle="modal" data-bs-target="#modal1">'.$_flask_svg.' '._("Request testSSL scan").'</a>';
 
 			// build hostname link — badge embedded right after the hostname
 			$h->hostname_html = "<strong><a style='color:var(--tblr-body-color)' href='/".$h->tenant_href."/zones/".$h->zone_name."/".$h->hostname."/'>".$h->hostname."</a></strong>".$_testssl_badge." ".$status_icons."<br><span class='text-muted' style='font-weight:normal;font-size:11px;'>".$h->ip_formatted."</span>";

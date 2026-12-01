@@ -51,8 +51,8 @@ try {
         $tpl_id   = (int)$t->id;
         $name_esc = htmlspecialchars($t->name, ENT_QUOTES);
 
-        $actions  = "<a class='btn btn-sm bg-info-lt text-info me-1' href='/route/modals/csr-templates/edit.php?id={$tpl_id}' data-bs-toggle='modal' data-bs-target='#modal1'>{$edit_icon} " . _("Edit") . "</a>";
-        $actions .= "<button type='button' class='btn btn-sm bg-danger-lt text-danger btn-tpl-delete' data-tpl-id='{$tpl_id}' data-name='{$name_esc}'>{$del_icon} " . _("Delete") . "</button>";
+        $actions  = "<a class='btn btn-sm bg-info-lt text-info me-1 {$user->actions_disabled}' href='/route/modals/csr-templates/edit.php?id={$tpl_id}' data-bs-toggle='modal' data-bs-target='#modal1'>{$edit_icon} " . _("Edit") . "</a>";
+        $actions .= "<button type='button' class='btn btn-sm bg-danger-lt text-danger btn-tpl-delete {$user->actions_disabled}' data-tpl-id='{$tpl_id}' data-name='{$name_esc}'>{$del_icon} " . _("Delete") . "</button>";
 
         $row = [
             'name'    => htmlspecialchars($t->name),
