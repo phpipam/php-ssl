@@ -41,6 +41,11 @@ if($Common->validate_int($_POST['pg_id'])===false && strlen($_POST['pg_id'])>0) 
 	$Result->show("danger", _("Invalid portgroup").".", true, false, false, false);
 }
 
+# portgroup must belong to the tenant of the zone
+if(strlen($_POST['pg_id'])>0 && !isset($SSL->get_all_port_groups ()[$zone->t_id][(int)$_POST['pg_id']])) {
+	$Result->show("danger", _("Invalid portgroup").".", true, false, false, false);
+}
+
 # no change ?
 if($host->pg_id == $_POST['pg_id']) {
 	$Result->show("info", _("No change").".", true, false, false, false);

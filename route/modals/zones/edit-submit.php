@@ -56,6 +56,9 @@ if($_POST['action']!=="delete") {
 	// agent validation
 	if (!$Common->validate_int($_POST['agent_id']))
 	$Result->show("danger", _("Invalid Agent").".", true, false, false, false);
+	// agent must be the default one or belong to the tenant
+	if (!in_array((int)$_POST['agent_id'], array_map(fn($a) => (int)$a->id, $Zones->get_tenant_agents($tenant->id) ?: []), true))
+	$Result->show("danger", _("Invalid Agent").".", true, false, false, false);
 }
 
 // general update parameters

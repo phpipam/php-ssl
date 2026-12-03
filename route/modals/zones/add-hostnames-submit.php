@@ -63,6 +63,10 @@ foreach ($_POST as $k=>$p) {
 	}
 	elseif (strpos($k, "pg-")!==false) {
 		if($Common->validate_int($p)) {
+			// portgroup must belong to the tenant of the zone
+			if(!isset($SSL->get_all_port_groups ()[$zone->t_id][(int)$p])) {
+				$Result->show("danger", _("Invalid portgroup").".", true, false, false, false);
+			}
 			$index = substr($k, 3);
 			$out[$index]['pg_id'] = $p;
 		}
