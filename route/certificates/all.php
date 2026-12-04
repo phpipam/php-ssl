@@ -61,6 +61,7 @@ print '<div class="card-body" style="padding-left:0px;padding-right:0px">';
 </div>
 
 <!-- quantum safety filters -->
+<?php if(Certificates::quantum_info_enabled()) { ?>
 <div class="row g-2 mb-2 px-3" id="pq-filters">
 	<div class="col-auto">
 		<select id="pq-level" class="form-select form-select-sm" title="<?php print _("Quantum safety"); ?>">
@@ -78,6 +79,7 @@ print '<div class="card-body" style="padding-left:0px;padding-right:0px">';
 		</select>
 	</div>
 </div>
+<?php } ?>
 
 <div class='table-responsive'>
 <input type="hidden" id="filter_type" value="<?php print $filter; ?>">
@@ -157,6 +159,7 @@ window.ajaxRequest = params => {
 
 // fill the filter selects with the values that exist in the current list
 (function () {
+    if (!$('#pq-filters').length) return;
     var levels = {safe: <?php print json_encode(_("Quantum safe")); ?>, partial: <?php print json_encode(_("Partially safe")); ?>, vulnerable: <?php print json_encode(_("Quantum vulnerable")); ?>, weak: <?php print json_encode(_("Weak")); ?>};
     function fill($sel, counts, label) {
         Object.keys(counts).forEach(function (k) {

@@ -71,3 +71,5 @@ The certificates list marks the safety level with an icon after the serial numbe
 | Weak | broken today: RSA < 2048 bit, DSA, EC < 224 bit, MD5/SHA-1 signature |
 
 The tab **Quantum unsafe** (`/certificates/unsafe/`) lists everything that is not "Quantum safe". The selects above every certificate list filter on level, signature algorithm and key (type and size); their options and counts come from `route/ajax/certificates.php` with `facets=1`. Classification parses the stored PEM, so filtered requests load all rows of the list before paginating in PHP; nothing is stored in the database.
+
+The certificate details page shows the level in a "Quantum safety" row after "Signature algorithm". All of this (icon, tab, filters, details row) can be switched off with `$quantum_info = false;` in `config/config.php` (default `true`; documented in `config/config.dist.php`).

@@ -758,9 +758,6 @@ msgstr "Prstni odtis SHA-256"
 msgid "Key size"
 msgstr "Velikost ključa"
 
-msgid "Signature algoritdm"
-msgstr "Algoritem podpisa"
-
 msgid "TLS version"
 msgstr "Različica TLS"
 
@@ -3116,7 +3113,7 @@ msgid "Quantum safety"
 msgstr "Kvantna varnost"
 
 msgid "Signature algorithm"
-msgstr "Podpisni algoritem"
+msgstr "Algoritem podpisa"
 
 msgid "Key"
 msgstr "Ključ"

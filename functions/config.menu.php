@@ -273,3 +273,8 @@ $url_items["profile"] = [
 // $url_items["tools"]["import"] = ["title" => "Import","icon" => "fa fa-upload"];
 // $url_items["tools"]["export"] = ["title" => "Export","icon" => "fa fa-download"];
 // $url_items["tools"]["logs"]   = ["title" => "Logs","icon" => "fa fa-note-sticky"];
+
+// quantum safety tab can be disabled in config.php
+if (!Certificates::quantum_info_enabled()) {
+	unset($url_items["certificates"]["submenu"]["unsafe"]);
+}

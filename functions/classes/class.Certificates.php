@@ -952,6 +952,15 @@ class Certificates extends Common
 	}
 
 	/**
+	 * Whether quantum safety information is shown (`$quantum_info` in config.php, default true).
+	 */
+	public static function quantum_info_enabled(): bool
+	{
+		global $quantum_info;
+		return !isset($quantum_info) || (bool)$quantum_info;
+	}
+
+	/**
 	 * Quantum safety classification of a certificate.
 	 *
 	 * Levels (worst of key and signature wins):
@@ -1010,15 +1019,29 @@ class Certificates extends Common
 	 * Icon (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
 	 * Exclamation for everything that is not quantum safe, shield for quantum safe.
 	 */
-	public static function safety_icon(string $level, string $key = '', string $sig = ''): string
+	public static function safety_text(string $level): string
 	{
-		$map = [
+		return (self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'])[1];
+	}
+
+	/** @return array level => [colour, label, tooltip] */
+	private static function safety_levels(): array
+	{
+		return [
 			'safe'       => ['green',  _("Quantum safe"),       _("Post-quantum key and signature.")],
 			'partial'    => ['yellow', _("Partially safe"),     _("Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge.")],
 			'vulnerable' => ['orange', _("Quantum vulnerable"), _("RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm).")],
 			'weak'       => ['red',    _("Weak"),               _("Insecure even today: short key, DSA or an MD5/SHA-1 signature.")],
-		];
-		[$col, $text, $tip] = $map[$level] ?? $map['vulnerable'];
+];
+	}
+
+	/**
+	 * Icon (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
+	 * Exclamation for everything that is not quantum safe, shield for quantum safe.
+	 */
+	public static function safety_icon(string $level, string $key = '', string $sig = ''): string
+	{
+		[$col, $text, $tip] = self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'];
 		$title = htmlspecialchars("$text - $tip" . ($key !== '' ? " [$key, $sig]" : ""), ENT_QUOTES);
 		$svg = $level === 'safe'
 			? "<path d='M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3' /><path d='M9 12l2 2l4 -4' />"

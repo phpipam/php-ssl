@@ -98,6 +98,8 @@ try {
 	$f_key   = isset($_POST['key'])   ? (string)$_POST['key']   : "";
 	if ($f_level !== "" && !in_array($f_level, $allowed_levels, true)) { throw new exception ("Invalid level"); }
 	$facets  = !empty($_POST['facets']);
+	$quantum = Certificates::quantum_info_enabled ();
+	if (!$quantum) { $f_level = $f_sig = $f_key = ""; $facets = false; }
 	$post_filter = $filter == "unsafe" || $f_level !== "" || $f_sig !== "" || $f_key !== "" || $facets;
 
 	// deduplicate (hosts join is 1-to-many)
@@ -179,7 +181,7 @@ try {
 		foreach ($certificates as $c) {
 			// parse certificate
 			$cert_parsed = $Certificates->parse_cert ($c->certificate);
-			$cls = $classified[$c->serial.'#'.$c->id] ?? $Certificates->classify_cert ($c->certificate);
+			$cls = $quantum ? ($classified[$c->serial.'#'.$c->id] ?? $Certificates->classify_cert ($c->certificate)) : null;
 
 			// get status
 			$status = $Certificates->get_status ($cert_parsed, true);
@@ -252,7 +254,7 @@ try {
 
 			// serial link
 			if($cert_parsed['serialNumberHex']!="/") {
-				$safety_icon = Certificates::safety_icon ($cls['level'], $cls['key_label'], $cls['sig']);
+				$safety_icon = !$quantum ? "" : Certificates::safety_icon ($cls['level'], $cls['key_label'], $cls['sig']);
 				$manual_icon = $c->is_manual == "1" ? " <span class='badge bg-azure-lt text-azure' title='"._("Manually imported certificate")."'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/><path d='M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9z' /><path d='M12 12l8 -4.5' /><path d='M12 12v9' /><path d='M12 12l-8 -4.5' /></svg> "._("Manual")."</span>" : "";
 				$c->serial = "<a class='btn btn-sm text-info text-$danger_class' href='/".$tenant_href."/certificates/".$zone_name."/".$cert_parsed['serialNumber']."/'>".$cert_parsed['serialNumberHex']."</a>".$safety_icon.$manual_icon;
 			}
