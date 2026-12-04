@@ -72,6 +72,7 @@ $log_object = true;
  *
  * Adds a safety icon after the serial number in certificate lists, the "Quantum unsafe" tab,
  * the quantum safety filters and a quantum safety row in the certificate details.
+ * Off when this setting is missing.
  *
  * @var bool
  */

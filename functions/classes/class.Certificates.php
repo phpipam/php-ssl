@@ -952,12 +952,12 @@ class Certificates extends Common
 	}
 
 	/**
-	 * Whether quantum safety information is shown (`$quantum_info` in config.php, default true).
+	 * Whether quantum safety information is shown (`$quantum_info` in config.php; off when not set).
 	 */
 	public static function quantum_info_enabled(): bool
 	{
 		global $quantum_info;
-		return !isset($quantum_info) || (bool)$quantum_info;
+		return !empty($quantum_info);
 	}
 
 	/**
