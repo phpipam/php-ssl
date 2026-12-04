@@ -112,9 +112,6 @@ print '<div class="card-body" style="padding-left:0px;padding-right:0px">';
 		<th data-field="serial" data-sortable="true"><?php print _("Serial number"); ?></th>
 		<th data-field="common_name" data-sortable="true"><?php print _("Common name"); ?></th>
 		<th data-field="issued_by" data-sortable="true" class="d-none d-lg-table-cell"><?php print _("Issued by"); ?></th>
-		<th data-field="key_info" class="d-none d-lg-table-cell"><?php print _("Key"); ?></th>
-		<th data-field="sig_algo" class="d-none d-xl-table-cell"><?php print _("Signature algorithm"); ?></th>
-		<th data-field="pq_safety"><?php print _("Quantum safety"); ?></th>
 		<th data-field="status" data-sortable="true"><?php print _("Status"); ?></th>
 		<th data-field="days_valid" data-sortable="true" class="d-none d-lg-table-cell"><?php print _("Days"); ?></th>
 		<th data-field="expires" data-sortable="true"><?php print _("Expires"); ?></th>

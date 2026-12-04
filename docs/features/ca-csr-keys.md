@@ -61,7 +61,7 @@ CSRs can use an ML-DSA key (FIPS 204) in addition to RSA and EC: `key_algo = 'ML
 
 ## Quantum safety of certificates
 
-The certificates list shows the key, the signature algorithm and a safety level (`Certificates::classify_cert()`, worst of key and signature wins):
+The certificates list marks the safety level with an icon after the serial number (exclamation = not quantum safe, shield = quantum safe; the tooltip names the level, key and signature algorithm) (`Certificates::classify_cert()`, worst of key and signature wins):
 
 | Level | Meaning |
 |-------|---------|
