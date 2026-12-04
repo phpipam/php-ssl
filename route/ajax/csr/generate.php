@@ -23,7 +23,8 @@ $body          = json_decode(file_get_contents('php://input'), true);
 $source_csr_id = (int)($body['source_csr_id'] ?? 0);
 $cn            = trim($body['cn'] ?? '');
 $sans_raw = trim($body['sans'] ?? '');
-$key_algo = ($body['key_algo'] ?? 'RSA') === 'EC' ? 'EC' : 'RSA';
+$key_algo = $body['key_algo'] ?? 'RSA';
+if (!in_array($key_algo, ['RSA', 'EC', 'ML-DSA'], true)) $key_algo = 'RSA';
 $key_size = (int)($body['key_size'] ?? 2048);
 $country  = strtoupper(substr(trim($body['country'] ?? ''), 0, 2));
 $state    = trim($body['state'] ?? '');
@@ -54,6 +55,8 @@ $valid_hostname = function(string $s): bool {
 
 if ($key_algo === 'RSA') {
     if (!in_array($key_size, [2048, 4096])) $key_size = 2048;
+} elseif ($key_algo === 'ML-DSA') {
+    if (!isset(Certificates::PQC_KEY_SIZES[$key_size])) $key_size = 65;
 } else {
     if (!in_array($key_size, [256, 384])) $key_size = 256;
 }
@@ -92,23 +95,6 @@ if ($has_extensions) {
 }
 file_put_contents($tmp_conf, $conf);
 
-// Key generation config — do not pass the CSR config file here; it's a req-only
-// config and OpenSSL fails to parse it as a full config during key generation.
-if ($key_algo === 'EC') {
-    $curve = ($key_size === 384) ? 'secp384r1' : 'prime256v1';
-    $pkey_config = ['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve];
-} else {
-    $pkey_config = ['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => $key_size];
-}
-
-$pkey = openssl_pkey_new($pkey_config);
-if ($pkey === false) {
-    @unlink($tmp_conf);
-    http_response_code(500);
-    print json_encode(['status' => 'error', 'message' => _("Key generation failed.") . " " . openssl_error_string()]);
-    exit;
-}
-
 // Build distinguished name
 $dn = ['CN' => $cn];
 if (!empty($country))  $dn['C']            = $country;
@@ -118,18 +104,53 @@ if (!empty($org))      $dn['O']            = $org;
 if (!empty($ou))       $dn['OU']           = $ou;
 if (!empty($email))    $dn['emailAddress'] = $email;
 
-$csr = openssl_csr_new($dn, $pkey, ['digest_alg' => 'sha256', 'config' => $tmp_conf]);
-if ($csr === false) {
+if ($key_algo === 'ML-DSA') {
+    // Post-quantum key: PHP cannot create it, use the openssl binary
+    $subject = '';
+    foreach ($dn as $k => $v) {
+        $v = preg_replace('/[\x00-\x1f\x7f]/', '', $v);
+        $subject .= '/' . $k . '=' . addcslashes($v, '\\/+=');
+    }
+    $res = $Certificates->pqc_generate($key_size, $tmp_conf, $password, $subject);
     @unlink($tmp_conf);
-    http_response_code(500);
-    print json_encode(['status' => 'error', 'message' => _("CSR generation failed.") . " " . openssl_error_string()]);
-    exit;
-}
+    if (is_string($res)) {
+        http_response_code(500);
+        print json_encode(['status' => 'error', 'message' => _("Key generation failed.") . " " . $res]);
+        exit;
+    }
+    $key_pem = $res['key_pem'];
+    $csr_pem = $res['csr_pem'];
+} else {
+    // Key generation config — do not pass the CSR config file here; it's a req-only
+    // config and OpenSSL fails to parse it as a full config during key generation.
+    if ($key_algo === 'EC') {
+        $curve = ($key_size === 384) ? 'secp384r1' : 'prime256v1';
+        $pkey_config = ['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => $curve];
+    } else {
+        $pkey_config = ['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => $key_size];
+    }
 
-openssl_csr_export($csr, $csr_pem);
-openssl_pkey_export($pkey, $key_pem, $password !== '' ? $password : null,
-    ['config' => $tmp_conf, 'encrypt_key_cipher' => OPENSSL_CIPHER_AES_256_CBC]);
-@unlink($tmp_conf);
+    $pkey = openssl_pkey_new($pkey_config);
+    if ($pkey === false) {
+        @unlink($tmp_conf);
+        http_response_code(500);
+        print json_encode(['status' => 'error', 'message' => _("Key generation failed.") . " " . openssl_error_string()]);
+        exit;
+    }
+
+    $csr = openssl_csr_new($dn, $pkey, ['digest_alg' => 'sha256', 'config' => $tmp_conf]);
+    if ($csr === false) {
+        @unlink($tmp_conf);
+        http_response_code(500);
+        print json_encode(['status' => 'error', 'message' => _("CSR generation failed.") . " " . openssl_error_string()]);
+        exit;
+    }
+
+    openssl_csr_export($csr, $csr_pem);
+    openssl_pkey_export($pkey, $key_pem, $password !== '' ? $password : null,
+        ['config' => $tmp_conf, 'encrypt_key_cipher' => OPENSSL_CIPHER_AES_256_CBC]);
+    @unlink($tmp_conf);
+}
 
 if (empty($csr_pem) || empty($key_pem) || ($password !== '' && !str_contains($key_pem, 'ENCRYPTED'))) {
     http_response_code(500);

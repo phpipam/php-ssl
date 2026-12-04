@@ -3067,3 +3067,9 @@ msgstr "Aktuelles Schlüsselpasswort falsch oder nicht angegeben."
 
 msgid "Only an administrator can change the connection settings of a domain with stored AD credentials"
 msgstr "Nur ein Administrator kann die Verbindungseinstellungen einer Domäne mit gespeicherten AD-Anmeldedaten ändern"
+
+msgid "ML-DSA (post-quantum)"
+msgstr "ML-DSA (Post-Quanten)"
+
+msgid "Post-quantum signature key (FIPS 204). Public CAs do not issue these yet; use an internal CA. Browsers and most servers do not support them yet."
+msgstr "Post-Quanten-Signaturschlüssel (FIPS 204). Öffentliche CAs stellen diese noch nicht aus; verwenden Sie eine interne CA. Browser und die meisten Server unterstützen sie noch nicht."

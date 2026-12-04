@@ -3102,3 +3102,9 @@ msgstr "Trenutno geslo ključa je napačno ali manjka."
 
 msgid "Only an administrator can change the connection settings of a domain with stored AD credentials"
 msgstr "Nastavitve povezave domene s shranjenimi poverilnicami AD lahko spreminja samo skrbnik"
+
+msgid "ML-DSA (post-quantum)"
+msgstr "ML-DSA (post-kvantno)"
+
+msgid "Post-quantum signature key (FIPS 204). Public CAs do not issue these yet; use an internal CA. Browsers and most servers do not support them yet."
+msgstr "Post-kvantni podpisni ključ (FIPS 204). Javni CA-ji jih še ne izdajajo; uporabite notranji CA. Brskalniki in večina strežnikov jih še ne podpira."

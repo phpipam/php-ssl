@@ -880,6 +880,116 @@ class Certificates extends Common
 	}
 
 	/**
+	 * Post-quantum signature key parameter sets (ML-DSA, FIPS 204) offered for new CSRs.
+	 * PHP's openssl_pkey_new() cannot create these, so the openssl binary is used.
+	 */
+	public const PQC_KEY_SIZES = [44 => 'NIST level 2', 65 => 'NIST level 3', 87 => 'NIST level 5'];
+
+	/**
+	 * Human readable key label, e.g. "RSA 4096", "EC P-256", "ML-DSA-65".
+	 */
+	public static function key_label(string $algo, int $size): string
+	{
+		if ($algo === 'EC')     return 'EC ' . ($size == 256 ? 'P-256' : 'P-384');
+		if ($algo === 'ML-DSA') return 'ML-DSA-' . $size;
+		return 'RSA ' . $size;
+	}
+
+	/**
+	 * Runs the openssl binary without a shell. Secrets go through $env, never the command line.
+	 * @return array [exit_code, stdout, stderr]
+	 */
+	public static function openssl_cli(array $args, array $env = []): array
+	{
+		$p = proc_open(array_merge(['openssl'], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env + ['PATH' => '/usr/bin:/bin:/usr/local/bin']);
+		if (!is_resource($p)) return [-1, '', 'openssl not executable'];
+		$out = stream_get_contents($pipes[1]);
+		$err = stream_get_contents($pipes[2]);
+		fclose($pipes[1]); fclose($pipes[2]);
+		return [proc_close($p), $out, $err];
+	}
+
+	/**
+	 * Generates an ML-DSA key and a CSR with the openssl binary.
+	 * @param  int    $size      44, 65 or 87
+	 * @param  string $conf      path of an openssl req config file
+	 * @param  string $password  optional key password (AES-256-CBC)
+	 * @return array|string      ['key_pem'=>, 'csr_pem'=>] or an error message
+	 */
+	public function pqc_generate(int $size, string $conf, string $password = '', string $subject = '')
+	{
+		if (!isset(self::PQC_KEY_SIZES[$size])) return 'Unsupported key size';
+		$key_file = tempnam(sys_get_temp_dir(), 'phpssl_pq_');
+		$env = ['PHPSSL_KEYPASS' => $password];
+		try {
+			$args = ['genpkey', '-algorithm', "ML-DSA-$size", '-out', $key_file];
+			if ($password !== '') array_push($args, '-aes-256-cbc', '-pass', 'env:PHPSSL_KEYPASS');
+			[$rc, , $err] = self::openssl_cli($args, $env);
+			if ($rc !== 0) return trim($err);
+
+			$args = ['req', '-new', '-key', $key_file, '-config', $conf, '-subj', $subject];
+			if ($password !== '') array_push($args, '-passin', 'env:PHPSSL_KEYPASS');
+			[$rc, $csr_pem, $err] = self::openssl_cli($args, $env);
+			if ($rc !== 0) return trim($err);
+
+			return ['key_pem' => file_get_contents($key_file), 'csr_pem' => $csr_pem];
+		}
+		finally {
+			@unlink($key_file);
+		}
+	}
+
+	/**
+	 * ML-DSA parameter set (44/65/87) of a CSR's public key, null for any other key type.
+	 */
+	public function csr_pqc_size(string $csr_pem): ?int
+	{
+		$f = tempnam(sys_get_temp_dir(), 'phpssl_ck_');
+		file_put_contents($f, $csr_pem);
+		[$rc, $out] = self::openssl_cli(['req', '-in', $f, '-noout', '-text']);
+		@unlink($f);
+		return ($rc === 0 && preg_match('/Public Key Algorithm: ML-DSA-(44|65|87)\b/', $out, $m)) ? (int)$m[1] : null;
+	}
+
+	/**
+	 * Whether a private key (any type, optionally password protected) belongs to a CSR, via the openssl binary.
+	 */
+	public function key_matches_csr_cli(string $key_pem, string $csr_pem, string $passphrase = ''): bool
+	{
+		$k = tempnam(sys_get_temp_dir(), 'phpssl_mk_');
+		$c = tempnam(sys_get_temp_dir(), 'phpssl_mc_');
+		file_put_contents($k, $key_pem);
+		file_put_contents($c, $csr_pem);
+		$args = ['pkey', '-in', $k, '-pubout'];
+		if ($passphrase !== '') array_push($args, '-passin', 'env:PHPSSL_KEYPASS');
+		[$rc1, $pub_key] = self::openssl_cli($args, ['PHPSSL_KEYPASS' => $passphrase]);
+		[$rc2, $pub_csr] = self::openssl_cli(['req', '-in', $c, '-noout', '-pubkey']);
+		@unlink($k); @unlink($c);
+		return $rc1 === 0 && $rc2 === 0 && trim($pub_key) !== '' && trim($pub_key) === trim($pub_csr);
+	}
+
+	/**
+	 * Signs a CSR (any key type, including ML-DSA) with the openssl binary.
+	 * @return string|array  PEM certificate on success, ['error'=>msg] on failure
+	 */
+	public function cli_sign_csr(string $csr_pem, string $ca_cert_pem, string $ca_key_pem, int $days, string $ext_conf, int $serial)
+	{
+		$f = [];
+		foreach (['csr' => $csr_pem, 'ca' => $ca_cert_pem, 'key' => $ca_key_pem] as $k => $v) {
+			$f[$k] = tempnam(sys_get_temp_dir(), 'phpssl_sg_');
+			file_put_contents($f[$k], $v);
+		}
+		try {
+			[$rc, $out, $err] = self::openssl_cli(['x509', '-req', '-in', $f['csr'], '-CA', $f['ca'], '-CAkey', $f['key'],
+				'-set_serial', (string)$serial, '-days', (string)$days, '-extfile', $ext_conf, '-extensions', 'v3_issued', '-outform', 'PEM']);
+			return ($rc === 0 && str_contains($out, 'BEGIN CERTIFICATE')) ? $out : ['error' => trim($err)];
+		}
+		finally {
+			foreach ($f as $x) @unlink($x);
+		}
+	}
+
+	/**
 	 * Checks whether a PEM private key matches the public key in a PEM certificate.
 	 */
 	public function pkey_matches_cert(string $private_key_pem, string $cert_pem, ?string $passphrase = null): bool

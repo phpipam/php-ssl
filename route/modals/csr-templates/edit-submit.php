@@ -12,10 +12,14 @@ $User->validate_user_permissions(3, true);
 $_POST_safe = $User->strip_input_tags($_POST);
 $tpl_id     = (int)($_POST_safe['id'] ?? 0);
 $name       = trim($_POST_safe['name'] ?? '');
-$key_algo   = ($_POST_safe['key_algo'] ?? 'RSA') === 'EC' ? 'EC' : 'RSA';
-$key_size   = $key_algo === 'EC'
-    ? (in_array((int)($_POST['key_size_ec'] ?? 256), [256, 384]) ? (int)$_POST['key_size_ec'] : 256)
-    : (in_array((int)($_POST['key_size']    ?? 2048), [2048, 4096]) ? (int)$_POST['key_size'] : 2048);
+$key_algo   = $_POST_safe['key_algo'] ?? 'RSA';
+if (!in_array($key_algo, ['RSA', 'EC', 'ML-DSA'], true)) $key_algo = 'RSA';
+if ($key_algo === 'EC')
+    $key_size = in_array((int)($_POST['key_size_ec'] ?? 256), [256, 384]) ? (int)$_POST['key_size_ec'] : 256;
+elseif ($key_algo === 'ML-DSA')
+    $key_size = isset(Certificates::PQC_KEY_SIZES[(int)($_POST['key_size_pq'] ?? 65)]) ? (int)$_POST['key_size_pq'] : 65;
+else
+    $key_size = in_array((int)($_POST['key_size'] ?? 2048), [2048, 4096]) ? (int)$_POST['key_size'] : 2048;
 
 $country  = strtoupper(substr(trim($_POST_safe['country']  ?? ''), 0, 2));
 $state    = trim($_POST_safe['state']    ?? '');
