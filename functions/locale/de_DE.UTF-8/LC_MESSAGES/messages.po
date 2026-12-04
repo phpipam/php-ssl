@@ -3073,3 +3073,42 @@ msgstr "ML-DSA (Post-Quanten)"
 
 msgid "Post-quantum signature key (FIPS 204). Public CAs do not issue these yet; use an internal CA. Browsers and most servers do not support them yet."
 msgstr "Post-Quanten-Signaturschlüssel (FIPS 204). Öffentliche CAs stellen diese noch nicht aus; verwenden Sie eine interne CA. Browser und die meisten Server unterstützen sie noch nicht."
+
+msgid "Quantum unsafe"
+msgstr "Nicht quantensicher"
+
+msgid "Quantum safety"
+msgstr "Quantensicherheit"
+
+msgid "Signature algorithm"
+msgstr "Signaturalgorithmus"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Quantum safe"
+msgstr "Quantensicher"
+
+msgid "Partially safe"
+msgstr "Teilweise sicher"
+
+msgid "Quantum vulnerable"
+msgstr "Quantenanfällig"
+
+msgid "Weak"
+msgstr "Schwach"
+
+msgid "Post-quantum key and signature."
+msgstr "Post-Quanten-Schlüssel und -Signatur."
+
+msgid "Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge."
+msgstr "Post-Quanten-Schlüssel, das Zertifikat ist aber mit einem klassischen Algorithmus signiert, den ein Quantencomputer fälschen kann."
+
+msgid "RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm)."
+msgstr "RSA, ECDSA und EdDSA können von einem großen Quantencomputer gebrochen werden (Shor-Algorithmus)."
+
+msgid "Insecure even today: short key, DSA or an MD5/SHA-1 signature."
+msgstr "Schon heute unsicher: kurzer Schlüssel, DSA oder MD5/SHA-1-Signatur."

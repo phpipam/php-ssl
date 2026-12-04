@@ -49,3 +49,25 @@ Downloading the `.key` file of a protected key returns the encrypted PEM.
 ### Access
 
 Viewing, exporting, downloading, uploading and removing private keys requires permission level 3. Keys of certificates in [private zones](../architecture/multi-tenancy.md#private-zones) are only available to the zone creator. Importing a new certificate together with its key requires level 2.
+
+## Post-quantum keys (ML-DSA)
+
+CSRs can use an ML-DSA key (FIPS 204) in addition to RSA and EC: `key_algo = 'ML-DSA'`, `key_size` holds the parameter set (44, 65 or 87). Migration `0032_key_algo_ml_dsa.sql` extends the enum on `csrs` and `csr_templates`.
+
+- PHP cannot create or sign with these keys, so `Certificates::pqc_generate()`, `cli_sign_csr()`, `csr_pqc_size()` and `key_matches_csr_cli()` call the `openssl` binary (OpenSSL 3.5 or later) with an argument array, no shell. Key passwords are passed through an environment variable, never on the command line.
+- `route/ajax/csr/sign.php` uses the CLI path for ML-DSA CSRs. The CA itself is still RSA or EC; creating an ML-DSA CA is not supported.
+- Imported CSRs are detected as ML-DSA and matched with their private key through the CLI.
+- Public CAs do not issue post-quantum certificates yet, so these are meant for internal CAs.
+
+## Quantum safety of certificates
+
+The certificates list shows the key, the signature algorithm and a safety level (`Certificates::classify_cert()`, worst of key and signature wins):
+
+| Level | Meaning |
+|-------|---------|
+| Quantum safe | ML-DSA / SLH-DSA key and signature |
+| Partially safe | post-quantum key, classical signature (a quantum computer can forge the signature) |
+| Quantum vulnerable | RSA, ECDSA, EdDSA |
+| Weak | broken today: RSA < 2048 bit, DSA, EC < 224 bit, MD5/SHA-1 signature |
+
+The tab **Quantum unsafe** (`/certificates/unsafe/`) lists everything that is not "Quantum safe". The selects above every certificate list filter on level, signature algorithm and key (type and size); their options and counts come from `route/ajax/certificates.php` with `facets=1`. Classification parses the stored PEM, so filtered requests load all rows of the list before paginating in PHP; nothing is stored in the database.

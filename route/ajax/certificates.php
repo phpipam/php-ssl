@@ -91,6 +91,15 @@ try {
 		$query_all     .= " and pk.private_key_enc is not null and pk.private_key_enc != ''";
 	}
 
+	// quantum safety filters work on the parsed certificate, so they are applied after the query
+	$allowed_levels = ['safe', 'partial', 'vulnerable', 'weak'];
+	$f_level = isset($_POST['level']) ? (string)$_POST['level'] : "";
+	$f_sig   = isset($_POST['sig'])   ? (string)$_POST['sig']   : "";
+	$f_key   = isset($_POST['key'])   ? (string)$_POST['key']   : "";
+	if ($f_level !== "" && !in_array($f_level, $allowed_levels, true)) { throw new exception ("Invalid level"); }
+	$facets  = !empty($_POST['facets']);
+	$post_filter = $filter == "unsafe" || $f_level !== "" || $f_sig !== "" || $f_key !== "" || $facets;
+
 	// deduplicate (hosts join is 1-to-many)
 	$query .= " group by c.id ";
 
@@ -102,13 +111,14 @@ try {
 	else {
 		$query .= " order by c.id desc ";
 	}
-	// limit
-	if(is_numeric($_POST['limit'])) {
-		$query .= " limit ".(int)$_POST['limit'];
-	}
-	// offset
-	if(is_numeric($_POST['offset'])) {
-		$query .= " offset  ".(int)$_POST['offset'];
+	// limit / offset (done in PHP when filtering on parsed certificate data)
+	if(!$post_filter) {
+		if(is_numeric($_POST['limit'])) {
+			$query .= " limit ".(int)$_POST['limit'];
+		}
+		if(is_numeric($_POST['offset'])) {
+			$query .= " offset  ".(int)$_POST['offset'];
+		}
 	}
 
 	// fetch
@@ -126,12 +136,41 @@ try {
 		exit;
 	}
 
+	// init Certificates class
+	$Certificates = new Certificates ($Database);
+
+	// classify and filter on quantum safety
+	$classified = [];
+	if($post_filter) {
+		$facet_counts = ['level' => [], 'sig' => [], 'key' => []];
+		$kept = [];
+		foreach ($certificates as $c) {
+			$cl = $Certificates->classify_cert ($c->certificate);
+			if ($filter == "unsafe" && $cl['level'] == "safe") continue;
+			$facet_counts['level'][$cl['level']] = ($facet_counts['level'][$cl['level']] ?? 0) + 1;
+			$facet_counts['sig'][$cl['sig']]     = ($facet_counts['sig'][$cl['sig']] ?? 0) + 1;
+			$facet_counts['key'][$cl['key_label']] = ($facet_counts['key'][$cl['key_label']] ?? 0) + 1;
+			if ($f_level !== "" && $cl['level'] !== $f_level)  continue;
+			if ($f_sig   !== "" && $cl['sig'] !== $f_sig)      continue;
+			if ($f_key   !== "" && $cl['key_label'] !== $f_key) continue;
+			$classified[$c->serial.'#'.$c->id] = $cl;
+			$kept[] = $c;
+		}
+		if($facets) {
+			foreach ($facet_counts as &$fc) { arsort($fc); } unset($fc);
+			header('HTTP/1.1 200 OK');
+			print json_encode(['facets' => $facet_counts]);
+			exit;
+		}
+		$certificates_all->cnt = sizeof($kept);
+		$off = is_numeric($_POST['offset'] ?? null) ? (int)$_POST['offset'] : 0;
+		$lim = is_numeric($_POST['limit'] ?? null) ? (int)$_POST['limit'] : sizeof($kept);
+		$certificates = array_slice($kept, $off, $lim);
+	}
+
 	// tenants
 	$all_tenants = $Tenants->get_all ();
 	$all_zones = $Zones->get_all ();
-
-	// init Certificates class
-	$Certificates = new Certificates ($Database);
 
 	// we need to reformat now
 	$user_href = isset($_POST['href']) ? $_POST['href'] : "";
@@ -140,6 +179,7 @@ try {
 		foreach ($certificates as $c) {
 			// parse certificate
 			$cert_parsed = $Certificates->parse_cert ($c->certificate);
+			$cls = $classified[$c->serial.'#'.$c->id] ?? $Certificates->classify_cert ($c->certificate);
 
 			// get status
 			$status = $Certificates->get_status ($cert_parsed, true);
@@ -181,6 +221,9 @@ try {
 			$pkey_icon = $has_pkey == "1" ? " <span class='badge bg-green-lt' title='"._("Private key available")."'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/><path d='M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0z' /><circle cx='15' cy='9' r='1' fill='currentColor' stroke='none' /></svg></span>" : "";
 			$c->status = $status['text'].$pkey_icon;
 			$c->common_name = $common_name;
+			$c->key_info    = "<span class='text-secondary'>".htmlspecialchars($cls['key_label'])."</span>";
+			$c->sig_algo    = "<span class='text-secondary'>".htmlspecialchars($cls['sig'])."</span>";
+			$c->pq_safety   = Certificates::safety_badge ($cls['level']);
 
 			$c->days_valid = $days_valid;
 

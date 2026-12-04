@@ -3108,3 +3108,42 @@ msgstr "ML-DSA (post-kvantno)"
 
 msgid "Post-quantum signature key (FIPS 204). Public CAs do not issue these yet; use an internal CA. Browsers and most servers do not support them yet."
 msgstr "Post-kvantni podpisni ključ (FIPS 204). Javni CA-ji jih še ne izdajajo; uporabite notranji CA. Brskalniki in večina strežnikov jih še ne podpira."
+
+msgid "Quantum unsafe"
+msgstr "Ni kvantno varno"
+
+msgid "Quantum safety"
+msgstr "Kvantna varnost"
+
+msgid "Signature algorithm"
+msgstr "Podpisni algoritem"
+
+msgid "Key"
+msgstr "Ključ"
+
+msgid "All"
+msgstr "Vse"
+
+msgid "Quantum safe"
+msgstr "Kvantno varno"
+
+msgid "Partially safe"
+msgstr "Delno varno"
+
+msgid "Quantum vulnerable"
+msgstr "Kvantno ranljivo"
+
+msgid "Weak"
+msgstr "Šibko"
+
+msgid "Post-quantum key and signature."
+msgstr "Post-kvantni ključ in podpis."
+
+msgid "Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge."
+msgstr "Post-kvantni ključ, vendar je certifikat podpisan s klasičnim algoritmom, ki ga lahko kvantni računalnik ponaredi."
+
+msgid "RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm)."
+msgstr "RSA, ECDSA in EdDSA lahko razbije velik kvantni računalnik (Shorov algoritem)."
+
+msgid "Insecure even today: short key, DSA or an MD5/SHA-1 signature."
+msgstr "Nevarno že danes: kratek ključ, DSA ali podpis MD5/SHA-1."

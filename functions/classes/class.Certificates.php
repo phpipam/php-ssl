@@ -952,6 +952,76 @@ class Certificates extends Common
 	}
 
 	/**
+	 * Quantum safety classification of a certificate.
+	 *
+	 * Levels (worst of key and signature wins):
+	 *  - safe        post-quantum key (ML-DSA / SLH-DSA) and post-quantum signature
+	 *  - partial     post-quantum key, but signed with a classical algorithm
+	 *  - vulnerable  RSA, ECDSA, EdDSA: broken by Shor's algorithm on a large quantum computer
+	 *  - weak        already insecure today: RSA < 2048 bit, DSA, EC < 224 bit, MD5/SHA-1 signature
+	 *
+	 * @param  string $pem  PEM certificate
+	 * @return array        sig, key_type, key_bits, key_label, level
+	 */
+	public function classify_cert(string $pem): array
+	{
+		$parsed = @openssl_x509_parse($pem);
+		$sig    = is_array($parsed) ? (string)($parsed['signatureTypeSN'] ?? '') : '';
+		$type   = 'Other';
+		$bits   = 0;
+		$label  = '';
+
+		$pub = @openssl_pkey_get_public($pem);
+		$d   = $pub ? openssl_pkey_get_details($pub) : [];
+		$kt  = $d['type'] ?? -1;
+		if ($kt === OPENSSL_KEYTYPE_RSA)      { $type = 'RSA'; $bits = (int)$d['bits']; $label = "RSA $bits"; }
+		elseif ($kt === OPENSSL_KEYTYPE_EC)   {
+			$type = 'EC'; $bits = (int)$d['bits'];
+			$label = 'EC ' . match ($d['ec']['curve_name'] ?? '') { 'prime256v1' => 'P-256', 'secp384r1' => 'P-384', 'secp521r1' => 'P-521', default => ($d['ec']['curve_name'] ?? $bits) };
+		}
+		elseif ($kt === OPENSSL_KEYTYPE_DSA)  { $type = 'DSA'; $bits = (int)$d['bits']; $label = "DSA $bits"; }
+		elseif ($pub || $parsed) {
+			// key types PHP cannot describe (EdDSA, ML-DSA, SLH-DSA): ask the openssl binary
+			$f = tempnam(sys_get_temp_dir(), 'phpssl_cl_');
+			file_put_contents($f, $pem);
+			[$rc, $out] = self::openssl_cli(['x509', '-in', $f, '-noout', '-text']);
+			@unlink($f);
+			if ($rc === 0 && preg_match('/Public Key Algorithm: (\S+)/', $out, $m)) {
+				$algo = $m[1]; $label = $algo;
+				if (preg_match('/^ML-DSA/i', $algo))        $type = 'ML-DSA';
+				elseif (preg_match('/^SLH-DSA/i', $algo))   $type = 'SLH-DSA';
+				elseif (preg_match('/^(ED25519|ED448)/i', $algo)) $type = 'EdDSA';
+			}
+		}
+
+		$pq_sig  = (bool)preg_match('/^(id-)?(ml-dsa|slh-dsa)/i', $sig);
+		$weak_hash = (bool)preg_match('/(md2|md4|md5|sha1)/i', $sig);
+		$pq_key  = in_array($type, ['ML-DSA', 'SLH-DSA'], true);
+
+		if (($type === 'RSA' && $bits < 2048) || $type === 'DSA' || ($type === 'EC' && $bits < 224) || $weak_hash) $level = 'weak';
+		elseif ($pq_key && $pq_sig) $level = 'safe';
+		elseif ($pq_key)            $level = 'partial';
+		else                        $level = 'vulnerable';
+
+		return ['sig' => $sig !== '' ? $sig : '/', 'key_type' => $type, 'key_bits' => $bits, 'key_label' => $label !== '' ? $label : '/', 'level' => $level];
+	}
+
+	/**
+	 * Badge (HTML) for a quantum safety level.
+	 */
+	public static function safety_badge(string $level): string
+	{
+		$map = [
+			'safe'       => ['green',  _("Quantum safe"),       _("Post-quantum key and signature.")],
+			'partial'    => ['yellow', _("Partially safe"),     _("Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge.")],
+			'vulnerable' => ['orange', _("Quantum vulnerable"), _("RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm).")],
+			'weak'       => ['red',    _("Weak"),               _("Insecure even today: short key, DSA or an MD5/SHA-1 signature.")],
+		];
+		[$col, $text, $tip] = $map[$level] ?? $map['vulnerable'];
+		return "<span class='badge bg-{$col}-lt text-{$col}' title='" . htmlspecialchars($tip, ENT_QUOTES) . "'>{$text}</span>";
+	}
+
+	/**
 	 * Whether a private key (any type, optionally password protected) belongs to a CSR, via the openssl binary.
 	 */
 	public function key_matches_csr_cli(string $key_pem, string $csr_pem, string $passphrase = ''): bool

@@ -127,6 +127,9 @@ $url_items["certificates"] = [
 			],
 			"pkeys" => [
 				"title" => _("Private Keys"),
+			],
+			"unsafe" => [
+				"title" => _("Quantum unsafe"),
 			]
 		]
 	];
