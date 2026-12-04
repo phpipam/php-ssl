@@ -91,6 +91,17 @@ try {
 		$query_all     .= " and pk.private_key_enc is not null and pk.private_key_enc != ''";
 	}
 
+	// quantum safety filters work on the parsed certificate, so they are applied after the query
+	$allowed_levels = ['safe', 'partial', 'vulnerable', 'weak'];
+	$f_level = isset($_POST['level']) ? (string)$_POST['level'] : "";
+	$f_sig   = isset($_POST['sig'])   ? (string)$_POST['sig']   : "";
+	$f_key   = isset($_POST['key'])   ? (string)$_POST['key']   : "";
+	if ($f_level !== "" && !in_array($f_level, $allowed_levels, true)) { throw new exception ("Invalid level"); }
+	$facets  = !empty($_POST['facets']);
+	$quantum = Certificates::quantum_info_enabled ();
+	if (!$quantum) { $f_level = $f_sig = $f_key = ""; $facets = false; }
+	$post_filter = $filter == "unsafe" || $f_level !== "" || $f_sig !== "" || $f_key !== "" || $facets;
+
 	// deduplicate (hosts join is 1-to-many)
 	$query .= " group by c.id ";
 
@@ -102,13 +113,14 @@ try {
 	else {
 		$query .= " order by c.id desc ";
 	}
-	// limit
-	if(is_numeric($_POST['limit'])) {
-		$query .= " limit ".(int)$_POST['limit'];
-	}
-	// offset
-	if(is_numeric($_POST['offset'])) {
-		$query .= " offset  ".(int)$_POST['offset'];
+	// limit / offset (done in PHP when filtering on parsed certificate data)
+	if(!$post_filter) {
+		if(is_numeric($_POST['limit'])) {
+			$query .= " limit ".(int)$_POST['limit'];
+		}
+		if(is_numeric($_POST['offset'])) {
+			$query .= " offset  ".(int)$_POST['offset'];
+		}
 	}
 
 	// fetch
@@ -126,12 +138,41 @@ try {
 		exit;
 	}
 
+	// init Certificates class
+	$Certificates = new Certificates ($Database);
+
+	// classify and filter on quantum safety
+	$classified = [];
+	if($post_filter) {
+		$facet_counts = ['level' => [], 'sig' => [], 'key' => []];
+		$kept = [];
+		foreach ($certificates as $c) {
+			$cl = $Certificates->classify_cert ($c->certificate);
+			if ($filter == "unsafe" && $cl['level'] == "safe") continue;
+			$facet_counts['level'][$cl['level']] = ($facet_counts['level'][$cl['level']] ?? 0) + 1;
+			$facet_counts['sig'][$cl['sig']]     = ($facet_counts['sig'][$cl['sig']] ?? 0) + 1;
+			$facet_counts['key'][$cl['key_label']] = ($facet_counts['key'][$cl['key_label']] ?? 0) + 1;
+			if ($f_level !== "" && $cl['level'] !== $f_level)  continue;
+			if ($f_sig   !== "" && $cl['sig'] !== $f_sig)      continue;
+			if ($f_key   !== "" && $cl['key_label'] !== $f_key) continue;
+			$classified[$c->serial.'#'.$c->id] = $cl;
+			$kept[] = $c;
+		}
+		if($facets) {
+			foreach ($facet_counts as &$fc) { arsort($fc); } unset($fc);
+			header('HTTP/1.1 200 OK');
+			print json_encode(['facets' => $facet_counts]);
+			exit;
+		}
+		$certificates_all->cnt = sizeof($kept);
+		$off = is_numeric($_POST['offset'] ?? null) ? (int)$_POST['offset'] : 0;
+		$lim = is_numeric($_POST['limit'] ?? null) ? (int)$_POST['limit'] : sizeof($kept);
+		$certificates = array_slice($kept, $off, $lim);
+	}
+
 	// tenants
 	$all_tenants = $Tenants->get_all ();
 	$all_zones = $Zones->get_all ();
-
-	// init Certificates class
-	$Certificates = new Certificates ($Database);
 
 	// we need to reformat now
 	$user_href = isset($_POST['href']) ? $_POST['href'] : "";
@@ -140,6 +181,7 @@ try {
 		foreach ($certificates as $c) {
 			// parse certificate
 			$cert_parsed = $Certificates->parse_cert ($c->certificate);
+			$cls = $quantum ? ($classified[$c->serial.'#'.$c->id] ?? $Certificates->classify_cert ($c->certificate)) : null;
 
 			// get status
 			$status = $Certificates->get_status ($cert_parsed, true);
@@ -212,8 +254,9 @@ try {
 
 			// serial link
 			if($cert_parsed['serialNumberHex']!="/") {
+				$safety_icon = !$quantum ? "" : Certificates::safety_icon ($cls['level'], $cls['key_label'], $cls['sig']);
 				$manual_icon = $c->is_manual == "1" ? " <span class='badge bg-azure-lt text-azure' title='"._("Manually imported certificate")."'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/><path d='M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9z' /><path d='M12 12l8 -4.5' /><path d='M12 12v9' /><path d='M12 12l-8 -4.5' /></svg> "._("Manual")."</span>" : "";
-				$c->serial = "<a class='btn btn-sm text-info text-$danger_class' href='/".$tenant_href."/certificates/".$zone_name."/".$cert_parsed['serialNumber']."/'>".$cert_parsed['serialNumberHex']."</a>".$manual_icon;
+				$c->serial = "<a class='btn btn-sm text-info text-$danger_class' href='/".$tenant_href."/certificates/".$zone_name."/".$cert_parsed['serialNumber']."/'>".$cert_parsed['serialNumberHex']."</a>".$safety_icon.$manual_icon;
 			}
 		}
 	}

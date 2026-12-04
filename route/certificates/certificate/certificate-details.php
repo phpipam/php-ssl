@@ -29,9 +29,16 @@ print "	<td class='text-secondary'>"._("Version")."</td>";
 print "	<td>".$certificate_details['version']."</td>";
 print "</tr>";
 print "<tr>";
-print "	<td class='text-secondary'>"._("Signature algoritdm")."</td>";
+print "	<td class='text-secondary'>"._("Signature algorithm")."</td>";
 print "	<td>".$certificate_details['signatureTypeSN']."</td>";
 print "</tr>";
+if(Certificates::quantum_info_enabled() && !empty($certificate->certificate)) {
+	$pq = $Certificates->classify_cert($certificate->certificate);
+	print "<tr>";
+	print "	<td class='text-secondary'>"._("Quantum safety")."</td>";
+	print "	<td>".Certificates::safety_icon($pq['level'], $pq['key_label'], $pq['sig'])." <span class='text-secondary'>".Certificates::safety_text($pq['level'])."</span></td>";
+	print "</tr>";
+}
 print "<tr>";
 print "	<td class='text-secondary'>"._("Valid from")."</td>";
 print "	<td>".date("Y-m-d H:i:s", $certificate_details['validFrom_time_t'])."</td>";

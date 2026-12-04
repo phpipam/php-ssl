@@ -44,9 +44,7 @@ try {
 
     $rows = [];
     foreach ($tpls as $t) {
-        $key_html = $t->key_algo === 'EC'
-            ? "<span class='badge bg-azure-lt'>EC " . ($t->key_size == 256 ? 'P-256' : 'P-384') . "</span>"
-            : "<span class='badge bg-blue-lt'>RSA {$t->key_size}</span>";
+        $key_html = "<span class='badge bg-azure-lt'>" . Certificates::key_label($t->key_algo, (int)$t->key_size) . "</span>";
 
         $tpl_id   = (int)$t->id;
         $name_esc = htmlspecialchars($t->name, ENT_QUOTES);

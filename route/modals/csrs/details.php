@@ -44,9 +44,9 @@ $status_map = [
 $sm          = $status_map[$csr->status] ?? ['label' => $csr->status, 'cls' => 'secondary'];
 $status_html = "<span class='badge bg-{$sm['cls']}-lt text-{$sm['cls']}'>{$sm['label']}</span>";
 
-$key_label = $csr->key_algo === 'EC'
-    ? 'EC ' . ($csr->key_size == 256 ? 'P-256' : 'P-384')
-    : 'RSA ' . $csr->key_size . ' bit';
+$key_label = $csr->key_algo === 'RSA'
+    ? 'RSA ' . $csr->key_size . ' bit'
+    : Certificates::key_label($csr->key_algo, (int)$csr->key_size);
 
 // Build SANs list — prefer stored column, fall back to PEM parsing for older imports
 $sans_items  = [];

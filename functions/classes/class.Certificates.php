@@ -880,6 +880,214 @@ class Certificates extends Common
 	}
 
 	/**
+	 * Post-quantum signature key parameter sets (ML-DSA, FIPS 204) offered for new CSRs.
+	 * PHP's openssl_pkey_new() cannot create these, so the openssl binary is used.
+	 */
+	public const PQC_KEY_SIZES = [44 => 'NIST level 2', 65 => 'NIST level 3', 87 => 'NIST level 5'];
+
+	/**
+	 * Human readable key label, e.g. "RSA 4096", "EC P-256", "ML-DSA-65".
+	 */
+	public static function key_label(string $algo, int $size): string
+	{
+		if ($algo === 'EC')     return 'EC ' . ($size == 256 ? 'P-256' : 'P-384');
+		if ($algo === 'ML-DSA') return 'ML-DSA-' . $size;
+		return 'RSA ' . $size;
+	}
+
+	/**
+	 * Runs the openssl binary without a shell. Secrets go through $env, never the command line.
+	 * @return array [exit_code, stdout, stderr]
+	 */
+	public static function openssl_cli(array $args, array $env = []): array
+	{
+		$p = proc_open(array_merge(['openssl'], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env + ['PATH' => '/usr/bin:/bin:/usr/local/bin']);
+		if (!is_resource($p)) return [-1, '', 'openssl not executable'];
+		$out = stream_get_contents($pipes[1]);
+		$err = stream_get_contents($pipes[2]);
+		fclose($pipes[1]); fclose($pipes[2]);
+		return [proc_close($p), $out, $err];
+	}
+
+	/**
+	 * Generates an ML-DSA key and a CSR with the openssl binary.
+	 * @param  int    $size      44, 65 or 87
+	 * @param  string $conf      path of an openssl req config file
+	 * @param  string $password  optional key password (AES-256-CBC)
+	 * @return array|string      ['key_pem'=>, 'csr_pem'=>] or an error message
+	 */
+	public function pqc_generate(int $size, string $conf, string $password = '', string $subject = '')
+	{
+		if (!isset(self::PQC_KEY_SIZES[$size])) return 'Unsupported key size';
+		$key_file = tempnam(sys_get_temp_dir(), 'phpssl_pq_');
+		$env = ['PHPSSL_KEYPASS' => $password];
+		try {
+			$args = ['genpkey', '-algorithm', "ML-DSA-$size", '-out', $key_file];
+			if ($password !== '') array_push($args, '-aes-256-cbc', '-pass', 'env:PHPSSL_KEYPASS');
+			[$rc, , $err] = self::openssl_cli($args, $env);
+			if ($rc !== 0) return trim($err);
+
+			$args = ['req', '-new', '-key', $key_file, '-config', $conf, '-subj', $subject];
+			if ($password !== '') array_push($args, '-passin', 'env:PHPSSL_KEYPASS');
+			[$rc, $csr_pem, $err] = self::openssl_cli($args, $env);
+			if ($rc !== 0) return trim($err);
+
+			return ['key_pem' => file_get_contents($key_file), 'csr_pem' => $csr_pem];
+		}
+		finally {
+			@unlink($key_file);
+		}
+	}
+
+	/**
+	 * ML-DSA parameter set (44/65/87) of a CSR's public key, null for any other key type.
+	 */
+	public function csr_pqc_size(string $csr_pem): ?int
+	{
+		$f = tempnam(sys_get_temp_dir(), 'phpssl_ck_');
+		file_put_contents($f, $csr_pem);
+		[$rc, $out] = self::openssl_cli(['req', '-in', $f, '-noout', '-text']);
+		@unlink($f);
+		return ($rc === 0 && preg_match('/Public Key Algorithm: ML-DSA-(44|65|87)\b/', $out, $m)) ? (int)$m[1] : null;
+	}
+
+	/**
+	 * Whether quantum safety information is shown (`$quantum_info` in config.php; off when not set).
+	 */
+	public static function quantum_info_enabled(): bool
+	{
+		global $quantum_info;
+		return !empty($quantum_info);
+	}
+
+	/**
+	 * Quantum safety classification of a certificate.
+	 *
+	 * Levels (worst of key and signature wins):
+	 *  - safe        post-quantum key (ML-DSA / SLH-DSA) and post-quantum signature
+	 *  - partial     post-quantum key, but signed with a classical algorithm
+	 *  - vulnerable  RSA, ECDSA, EdDSA: broken by Shor's algorithm on a large quantum computer
+	 *  - weak        already insecure today: RSA < 2048 bit, DSA, EC < 224 bit, MD5/SHA-1 signature
+	 *
+	 * @param  string $pem  PEM certificate
+	 * @return array        sig, key_type, key_bits, key_label, level
+	 */
+	public function classify_cert(string $pem): array
+	{
+		$parsed = @openssl_x509_parse($pem);
+		$sig    = is_array($parsed) ? (string)($parsed['signatureTypeSN'] ?? '') : '';
+		$type   = 'Other';
+		$bits   = 0;
+		$label  = '';
+
+		$pub = @openssl_pkey_get_public($pem);
+		$d   = $pub ? openssl_pkey_get_details($pub) : [];
+		$kt  = $d['type'] ?? -1;
+		if ($kt === OPENSSL_KEYTYPE_RSA)      { $type = 'RSA'; $bits = (int)$d['bits']; $label = "RSA $bits"; }
+		elseif ($kt === OPENSSL_KEYTYPE_EC)   {
+			$type = 'EC'; $bits = (int)$d['bits'];
+			$label = 'EC ' . match ($d['ec']['curve_name'] ?? '') { 'prime256v1' => 'P-256', 'secp384r1' => 'P-384', 'secp521r1' => 'P-521', default => ($d['ec']['curve_name'] ?? $bits) };
+		}
+		elseif ($kt === OPENSSL_KEYTYPE_DSA)  { $type = 'DSA'; $bits = (int)$d['bits']; $label = "DSA $bits"; }
+		elseif ($pub || $parsed) {
+			// key types PHP cannot describe (EdDSA, ML-DSA, SLH-DSA): ask the openssl binary
+			$f = tempnam(sys_get_temp_dir(), 'phpssl_cl_');
+			file_put_contents($f, $pem);
+			[$rc, $out] = self::openssl_cli(['x509', '-in', $f, '-noout', '-text']);
+			@unlink($f);
+			if ($rc === 0 && preg_match('/Public Key Algorithm: (\S+)/', $out, $m)) {
+				$algo = $m[1]; $label = $algo;
+				if (preg_match('/^ML-DSA/i', $algo))        $type = 'ML-DSA';
+				elseif (preg_match('/^SLH-DSA/i', $algo))   $type = 'SLH-DSA';
+				elseif (preg_match('/^(ED25519|ED448)/i', $algo)) $type = 'EdDSA';
+			}
+		}
+
+		$pq_sig  = (bool)preg_match('/^(id-)?(ml-dsa|slh-dsa)/i', $sig);
+		$weak_hash = (bool)preg_match('/(md2|md4|md5|sha1)/i', $sig);
+		$pq_key  = in_array($type, ['ML-DSA', 'SLH-DSA'], true);
+
+		if (($type === 'RSA' && $bits < 2048) || $type === 'DSA' || ($type === 'EC' && $bits < 224) || $weak_hash) $level = 'weak';
+		elseif ($pq_key && $pq_sig) $level = 'safe';
+		elseif ($pq_key)            $level = 'partial';
+		else                        $level = 'vulnerable';
+
+		return ['sig' => $sig !== '' ? $sig : '/', 'key_type' => $type, 'key_bits' => $bits, 'key_label' => $label !== '' ? $label : '/', 'level' => $level];
+	}
+
+	/**
+	 * Icon (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
+	 * Exclamation for everything that is not quantum safe, shield for quantum safe.
+	 */
+	public static function safety_text(string $level): string
+	{
+		return (self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'])[1];
+	}
+
+	/** @return array level => [colour, label, tooltip] */
+	private static function safety_levels(): array
+	{
+		return [
+			'safe'       => ['green',  _("Quantum safe"),       _("Post-quantum key and signature.")],
+			'partial'    => ['yellow', _("Partially safe"),     _("Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge.")],
+			'vulnerable' => ['orange', _("Quantum vulnerable"), _("RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm).")],
+			'weak'       => ['red',    _("Weak"),               _("Insecure even today: short key, DSA or an MD5/SHA-1 signature.")],
+];
+	}
+
+	/**
+	 * Icon (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
+	 * Exclamation for everything that is not quantum safe, shield for quantum safe.
+	 */
+	public static function safety_icon(string $level, string $key = '', string $sig = ''): string
+	{
+		[$col, $text, $tip] = self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'];
+		$title = htmlspecialchars("$text - $tip" . ($key !== '' ? " [$key, $sig]" : ""), ENT_QUOTES);
+		$svg = $level === 'safe'
+			? "<path d='M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3' /><path d='M9 12l2 2l4 -4' />"
+			: "<path d='M12 9v4' /><path d='M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.871l-8.106 -13.534a1.914 1.914 0 0 0 -3.274 0z' /><path d='M12 16h.01' />";
+		return " <span class='text-{$col}' title='{$title}'><svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/>{$svg}</svg></span>";
+	}
+
+	/**
+	 * Whether a private key (any type, optionally password protected) belongs to a CSR, via the openssl binary.
+	 */
+	public function key_matches_csr_cli(string $key_pem, string $csr_pem, string $passphrase = ''): bool
+	{
+		$k = tempnam(sys_get_temp_dir(), 'phpssl_mk_');
+		$c = tempnam(sys_get_temp_dir(), 'phpssl_mc_');
+		file_put_contents($k, $key_pem);
+		file_put_contents($c, $csr_pem);
+		$args = ['pkey', '-in', $k, '-pubout'];
+		if ($passphrase !== '') array_push($args, '-passin', 'env:PHPSSL_KEYPASS');
+		[$rc1, $pub_key] = self::openssl_cli($args, ['PHPSSL_KEYPASS' => $passphrase]);
+		[$rc2, $pub_csr] = self::openssl_cli(['req', '-in', $c, '-noout', '-pubkey']);
+		@unlink($k); @unlink($c);
+		return $rc1 === 0 && $rc2 === 0 && trim($pub_key) !== '' && trim($pub_key) === trim($pub_csr);
+	}
+
+	/**
+	 * Signs a CSR (any key type, including ML-DSA) with the openssl binary.
+	 * @return string|array  PEM certificate on success, ['error'=>msg] on failure
+	 */
+	public function cli_sign_csr(string $csr_pem, string $ca_cert_pem, string $ca_key_pem, int $days, string $ext_conf, int $serial)
+	{
+		$f = [];
+		foreach (['csr' => $csr_pem, 'ca' => $ca_cert_pem, 'key' => $ca_key_pem] as $k => $v) {
+			$f[$k] = tempnam(sys_get_temp_dir(), 'phpssl_sg_');
+			file_put_contents($f[$k], $v);
+		}
+		try {
+			[$rc, $out, $err] = self::openssl_cli(['x509', '-req', '-in', $f['csr'], '-CA', $f['ca'], '-CAkey', $f['key'],
+				'-set_serial', (string)$serial, '-days', (string)$days, '-extfile', $ext_conf, '-extensions', 'v3_issued', '-outform', 'PEM']);
+			return ($rc === 0 && str_contains($out, 'BEGIN CERTIFICATE')) ? $out : ['error' => trim($err)];
+		}
+		finally {
+			foreach ($f as $x) @unlink($x);
+		}
+	}
+
+	/**
 	 * Checks whether a PEM private key matches the public key in a PEM certificate.
 	 */
 	public function pkey_matches_cert(string $private_key_pem, string $cert_pem, ?string $passphrase = null): bool

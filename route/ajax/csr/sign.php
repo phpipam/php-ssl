@@ -129,23 +129,30 @@ file_put_contents($tmp_conf, $conf);
 // Random serial (63-bit positive integer)
 $serial = random_int(1, PHP_INT_MAX);
 
-// Sign the CSR
-$signed = openssl_csr_sign(
-    $csr->csr_pem,
-    $ca->certificate,
-    $ca_pkey,
-    $days,
-    ['config' => $tmp_conf, 'digest_alg' => 'sha256', 'x509_extensions' => 'v3_issued'],
-    $serial
-);
+// Sign the CSR (post-quantum request keys are not supported by PHP, use the openssl binary)
+if ($csr->key_algo === 'ML-DSA') {
+    $cli = $Certificates->cli_sign_csr($csr->csr_pem, $ca->certificate, $pkey_pem, (int)$days, $tmp_conf, $serial);
+    $signed = is_array($cli) ? false : $cli;
+    $cli_error = is_array($cli) ? $cli['error'] : '';
+} else {
+    $signed = openssl_csr_sign(
+        $csr->csr_pem,
+        $ca->certificate,
+        $ca_pkey,
+        $days,
+        ['config' => $tmp_conf, 'digest_alg' => 'sha256', 'x509_extensions' => 'v3_issued'],
+        $serial
+    );
+}
 @unlink($tmp_conf);
 
 if ($signed === false) {
-    print json_encode(['status' => 'error', 'message' => _("Signing failed.") . " " . openssl_error_string()]);
+    print json_encode(['status' => 'error', 'message' => _("Signing failed.") . " " . ($cli_error ?? openssl_error_string())]);
     exit;
 }
 
-openssl_x509_export($signed, $cert_pem);
+if (is_string($signed)) $cert_pem = $signed;
+else openssl_x509_export($signed, $cert_pem);
 if (empty($cert_pem)) {
     print json_encode(['status' => 'error', 'message' => _("Failed to export signed certificate.")]);
     exit;

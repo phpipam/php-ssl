@@ -113,9 +113,7 @@ if (empty($groups)) {
             $cn_esc  = htmlspecialchars($c->cn, ENT_QUOTES);
 
             // Key badge
-            $key_html = $c->key_algo === 'EC'
-                ? "<span class='badge bg-azure-lt'>EC " . ($c->key_size == 256 ? 'P-256' : 'P-384') . "</span>"
-                : "<span class='badge bg-azure-lt'>RSA {$c->key_size}</span>";
+            $key_html = "<span class='badge bg-azure-lt'>" . Certificates::key_label($c->key_algo, (int)$c->key_size) . "</span>";
             if (!empty($c->has_pkey)) {
                 $key_html .= " <span class='badge bg-green-lt' data-tippy-content='" . _("Private key stored") . "'>{$key_icon}</span>";
 

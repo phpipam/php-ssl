@@ -80,7 +80,10 @@ if (!empty($key_pem)) {
     $pkey_details = openssl_pkey_get_details($pkey_res);
 
     // Confirm key matches CSR
-    if (($csr_pub_details['key'] ?? '') !== ($pkey_details['key'] ?? '')) {
+    $key_ok = isset($csr_pub_details['key'], $pkey_details['key'])
+        ? $csr_pub_details['key'] === $pkey_details['key']
+        : $Certificates->key_matches_csr_cli($key_pem, $csr_pem, $key_passphrase ?? '');
+    if (!$key_ok) {
         print json_encode(['status' => 'error', 'message' => _("Private key does not match the CSR.")]);
         exit;
     }
@@ -92,6 +95,9 @@ if (($details_src['type'] ?? -1) === OPENSSL_KEYTYPE_EC) {
     $key_algo = 'EC';
     $curve    = $details_src['ec']['curve_name'] ?? 'prime256v1';
     $key_size = ($curve === 'secp384r1') ? 384 : 256;
+} elseif (($pqc_size = $Certificates->csr_pqc_size($csr_pem)) !== null) {
+    $key_algo = 'ML-DSA';
+    $key_size = $pqc_size;
 } else {
     $key_algo = 'RSA';
     $key_size = $details_src['bits'] ?? 4096;

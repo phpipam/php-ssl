@@ -53,15 +53,19 @@ $content .= "<td><input type='text' name='name' class='form-control form-control
 
 $algo_rsa = (!$tpl || $tpl->key_algo === 'RSA') ? 'selected' : '';
 $algo_ec  = ($tpl && $tpl->key_algo === 'EC')   ? 'selected' : '';
+$algo_pq  = ($tpl && $tpl->key_algo === 'ML-DSA') ? 'selected' : '';
 $content .= "<tr><th>" . _("Key algorithm") . "</th>";
 $content .= "<td><select name='key_algo' id='tpl-algo' class='form-select form-select-sm' style='width:auto'>";
 $content .= "<option value='RSA' {$algo_rsa}>RSA</option>";
 $content .= "<option value='EC' {$algo_ec}>EC (ECDSA)</option>";
+$content .= "<option value='ML-DSA' {$algo_pq}>" . _("ML-DSA (post-quantum)") . "</option>";
 $content .= "</select></td></tr>";
 
 $sz_rsa = $tpl && $tpl->key_algo === 'RSA' ? (int)$tpl->key_size : 2048;
 $sz_ec  = $tpl && $tpl->key_algo === 'EC'  ? (int)$tpl->key_size : 256;
-$disp_rsa = ($tpl && $tpl->key_algo === 'EC') ? 'display:none' : '';
+$sz_pq  = $tpl && $tpl->key_algo === 'ML-DSA' ? (int)$tpl->key_size : 65;
+$disp_rsa = ($tpl && in_array($tpl->key_algo, ['EC', 'ML-DSA'])) ? 'display:none' : '';
+$disp_pq  = ($tpl && $tpl->key_algo === 'ML-DSA') ? '' : 'display:none';
 $disp_ec  = ($tpl && $tpl->key_algo === 'EC') ? '' : 'display:none';
 $content .= "<tr><th>" . _("Key size") . "</th><td>";
 $content .= "<select name='key_size' id='tpl-size-rsa' class='form-select form-select-sm' style='width:auto;{$disp_rsa}'>";
@@ -71,6 +75,11 @@ $content .= "</select>";
 $content .= "<select name='key_size_ec' id='tpl-size-ec' class='form-select form-select-sm' style='width:auto;{$disp_ec}'>";
 $content .= "<option value='256'" . ($sz_ec==256?' selected':'') . ">P-256 (256 bit)</option>";
 $content .= "<option value='384'" . ($sz_ec==384?' selected':'') . ">P-384 (384 bit)</option>";
+$content .= "</select>";
+$content .= "<select name='key_size_pq' id='tpl-size-pq' class='form-select form-select-sm' style='width:auto;{$disp_pq}'>";
+foreach (Certificates::PQC_KEY_SIZES as $pq_size => $pq_level) {
+    $content .= "<option value='{$pq_size}'" . ($sz_pq==$pq_size?' selected':'') . ">ML-DSA-{$pq_size} ({$pq_level})</option>";
+}
 $content .= "</select>";
 $content .= "</td></tr>";
 
@@ -137,10 +146,12 @@ $Modal->modal_print($title, $content, _("Save template"), "/route/modals/csr-tem
     var algo    = document.getElementById('tpl-algo');
     var rsa_sel = document.getElementById('tpl-size-rsa');
     var ec_sel  = document.getElementById('tpl-size-ec');
+    var pq_sel  = document.getElementById('tpl-size-pq');
     function syncAlgo() {
-        var isEc = algo.value === 'EC';
-        rsa_sel.style.display = isEc ? 'none' : ''; rsa_sel.disabled = isEc;
-        ec_sel.style.display  = isEc ? '' : 'none'; ec_sel.disabled  = !isEc;
+        [[rsa_sel, 'RSA'], [ec_sel, 'EC'], [pq_sel, 'ML-DSA']].forEach(function (p) {
+            var on = algo.value === p[1];
+            p[0].style.display = on ? '' : 'none'; p[0].disabled = !on;
+        });
     }
     algo.addEventListener('change', syncAlgo);
 })();

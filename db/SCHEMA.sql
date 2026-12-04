@@ -180,7 +180,7 @@ CREATE TABLE `csr_templates` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `t_id` int(11) unsigned NOT NULL,
   `name` varchar(128) NOT NULL DEFAULT '',
-  `key_algo` enum('RSA','EC') NOT NULL DEFAULT 'RSA',
+  `key_algo` enum('RSA','EC','ML-DSA') NOT NULL DEFAULT 'RSA',
   `key_size` int(5) NOT NULL DEFAULT 2048,
   `country` varchar(2) DEFAULT NULL,
   `state` varchar(128) DEFAULT NULL,
@@ -207,7 +207,7 @@ CREATE TABLE `csrs` (
   `t_id` int(11) unsigned NOT NULL,
   `cn` varchar(255) NOT NULL DEFAULT '',
   `sans` text DEFAULT NULL,
-  `key_algo` enum('RSA','EC') NOT NULL DEFAULT 'RSA',
+  `key_algo` enum('RSA','EC','ML-DSA') NOT NULL DEFAULT 'RSA',
   `key_size` int(5) NOT NULL DEFAULT 2048,
   `country` varchar(2) DEFAULT NULL,
   `state` varchar(128) DEFAULT NULL,
@@ -404,7 +404,8 @@ VALUES
   ('0028_nmap_scans_notify_email.sql'),
   ('0029_nmap_scans_pg_id.sql'),
   ('0030_logs_mediumtext.sql'),
-  ('0031_users_layout.sql');
+  ('0031_users_layout.sql'),
+  ('0032_key_algo_ml_dsa.sql');
 
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;

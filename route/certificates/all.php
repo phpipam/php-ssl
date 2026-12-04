@@ -33,6 +33,7 @@ foreach ($url_items["certificates"]["submenu"] as $k=>$m) {
 	elseif($k=="orphaned") 		{ $textcol = "info"; }
 	elseif($k=="imported") 		{ $textcol = "purple"; }
 	elseif($k=="pkeys") 		{ $textcol = "green"; }
+	elseif($k=="unsafe") 		{ $textcol = "orange"; }
 	elseif($k=="ignored") 		{ $textcol = "default"; }
 	else 						{ $textcol = "light"; }
 
@@ -58,6 +59,27 @@ print '<div class="card-body" style="padding-left:0px;padding-right:0px">';
 <div style="margin-bottom:10px">
 	<a href="/route/modals/certificates/import.php?tenant=<?php print $user->href; ?>" class="btn btn-sm bg-info-lt text-azure" data-bs-toggle="modal" data-bs-target="#modal1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-certificate"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M13 17.5v4.5l2 -1.5l2 1.5v-4.5" /><path d="M10 19h-5a2 2 0 0 1 -2 -2v-10c0 -1.1 .9 -2 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -1 1.73" /><path d="M6 9l12 0" /><path d="M6 12l3 0" /><path d="M6 15l2 0" /></svg> <?php print _("Import certificate"); ?></a>
 </div>
+
+<!-- quantum safety filters -->
+<?php if(Certificates::quantum_info_enabled()) { ?>
+<div class="row g-2 mb-2 px-3" id="pq-filters">
+	<div class="col-auto">
+		<select id="pq-level" class="form-select form-select-sm" title="<?php print _("Quantum safety"); ?>">
+			<option value=""><?php print _("Quantum safety"); ?>: <?php print _("All"); ?></option>
+		</select>
+	</div>
+	<div class="col-auto">
+		<select id="pq-sig" class="form-select form-select-sm" title="<?php print _("Signature algorithm"); ?>">
+			<option value=""><?php print _("Signature algorithm"); ?>: <?php print _("All"); ?></option>
+		</select>
+	</div>
+	<div class="col-auto">
+		<select id="pq-key" class="form-select form-select-sm" title="<?php print _("Key"); ?>">
+			<option value=""><?php print _("Key"); ?>: <?php print _("All"); ?></option>
+		</select>
+	</div>
+</div>
+<?php } ?>
 
 <div class='table-responsive'>
 <input type="hidden" id="filter_type" value="<?php print $filter; ?>">
@@ -114,6 +136,9 @@ window.ajaxRequest = params => {
         data.search = search_term;
     }
     data.href = href;
+    data.level = $('#pq-level').val();
+    data.sig   = $('#pq-sig').val();
+    data.key   = $('#pq-key').val();
     $.ajax({
         type: "POST",
         url: '/route/ajax/certificates.php',
@@ -131,6 +156,24 @@ window.ajaxRequest = params => {
         }
     });
 }
+
+// fill the filter selects with the values that exist in the current list
+(function () {
+    if (!$('#pq-filters').length) return;
+    var levels = {safe: <?php print json_encode(_("Quantum safe")); ?>, partial: <?php print json_encode(_("Partially safe")); ?>, vulnerable: <?php print json_encode(_("Quantum vulnerable")); ?>, weak: <?php print json_encode(_("Weak")); ?>};
+    function fill($sel, counts, label) {
+        Object.keys(counts).forEach(function (k) {
+            $sel.append($('<option>').val(k).text((label ? label(k) : k) + ' (' + counts[k] + ')'));
+        });
+    }
+    $.post('/route/ajax/certificates.php', {facets: 1, filter: $('#filter_type').val(), href: $('#user_href').val(), search: '', sort: '', order: '', offset: 0, limit: 0}, function (r) {
+        if (!r.facets) return;
+        fill($('#pq-level'), r.facets.level, function (k) { return levels[k] || k; });
+        fill($('#pq-sig'),   r.facets.sig);
+        fill($('#pq-key'),   r.facets.key);
+    }, 'json');
+    $('#pq-filters select').on('change', function () { $('#table').bootstrapTable('refresh'); });
+})();
 
 $('#table').on('post-body.bs.table', function () {
     tippy('[data-bs-toggle="tooltip"]', { duration: 0, arrow: false, followCursor: false, allowHTML: true, offset: [0, 10] });

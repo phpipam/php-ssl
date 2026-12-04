@@ -218,21 +218,25 @@ $content .= "</td></tr>";
 
 // Key algorithm
 $is_ec     = $prefill['key_algo'] === 'EC';
-$algo_rsa  = $is_ec ? '' : 'selected';
+$is_pq     = $prefill['key_algo'] === 'ML-DSA';
+$algo_rsa  = ($is_ec || $is_pq) ? '' : 'selected';
 $algo_ec   = $is_ec ? 'selected' : '';
+$algo_pq   = $is_pq ? 'selected' : '';
 $content .= "<tr>";
 $content .= "<th>" . _("Key algorithm") . "</th>";
 $content .= "<td><select id='csr-algo' name='key_algo' class='form-select form-select-sm' style='width:auto'>";
 $content .= "<option value='RSA' {$algo_rsa}>RSA</option><option value='EC' {$algo_ec}>EC (ECDSA)</option>";
+$content .= "<option value='ML-DSA' {$algo_pq}>" . _("ML-DSA (post-quantum)") . "</option>";
 $content .= "</select></td></tr>";
 
 // Key size (RSA and EC selects toggled by JS)
-$sz_rsa   = !$is_ec ? $prefill['key_size'] : 4096;
+$sz_rsa   = (!$is_ec && !$is_pq) ? $prefill['key_size'] : 4096;
+$sz_pq    = $is_pq ? $prefill['key_size'] : 65;
 $sz_ec    = $is_ec  ? $prefill['key_size'] : 256;
 $content .= "<tr>";
 $content .= "<th>" . _("Key size") . "</th>";
 $content .= "<td>";
-$content .= "<select id='csr-size-rsa' name='key_size' class='form-select form-select-sm' style='width:auto;" . ($is_ec ? 'display:none' : '') . "'>";
+$content .= "<select id='csr-size-rsa' name='key_size' class='form-select form-select-sm' style='width:auto;" . (($is_ec || $is_pq) ? 'display:none' : '') . "'>";
 $content .= "<option value='2048'" . ($sz_rsa == 2048 ? ' selected' : '') . ">2048 bit</option>";
 $content .= "<option value='4096'" . ($sz_rsa == 4096 ? ' selected' : '') . ">4096 bit</option>";
 $content .= "</select>";
@@ -240,6 +244,12 @@ $content .= "<select id='csr-size-ec' name='key_size_ec' class='form-select form
 $content .= "<option value='256'" . ($sz_ec == 256 ? ' selected' : '') . ">P-256 (256 bit)</option>";
 $content .= "<option value='384'" . ($sz_ec == 384 ? ' selected' : '') . ">P-384 (384 bit)</option>";
 $content .= "</select>";
+$content .= "<select id='csr-size-pq' name='key_size_pq' class='form-select form-select-sm' style='width:auto;" . ($is_pq ? '' : 'display:none') . "'>";
+foreach (Certificates::PQC_KEY_SIZES as $pq_size => $pq_level) {
+    $content .= "<option value='{$pq_size}'" . ($sz_pq == $pq_size ? ' selected' : '') . ">ML-DSA-{$pq_size} ({$pq_level})</option>";
+}
+$content .= "</select>";
+$content .= "<div class='text-muted small mt-1' id='csr-pq-note' style='" . ($is_pq ? '' : 'display:none') . "'>" . _("Post-quantum signature key (FIPS 204). Public CAs do not issue these yet; use an internal CA. Browsers and most servers do not support them yet.") . "</div>";
 $content .= "</td></tr>";
 
 // Optional private key password
@@ -341,13 +351,16 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
     var algoSel = document.getElementById('csr-algo');
     var rsaSel  = document.getElementById('csr-size-rsa');
     var ecSel   = document.getElementById('csr-size-ec');
+    var pqSel   = document.getElementById('csr-size-pq');
+    var sizeSels = {RSA: rsaSel, EC: ecSel, 'ML-DSA': pqSel};
 
     function syncAlgo() {
-        var isEc = algoSel.value === 'EC';
-        rsaSel.style.display = isEc ? 'none' : 'inline-block';
-        rsaSel.disabled      = isEc;
-        ecSel.style.display  = isEc ? 'inline-block' : 'none';
-        ecSel.disabled       = !isEc;
+        Object.keys(sizeSels).forEach(function (k) {
+            var on = algoSel.value === k;
+            sizeSels[k].style.display = on ? 'inline-block' : 'none';
+            sizeSels[k].disabled      = !on;
+        });
+        document.getElementById('csr-pq-note').style.display = algoSel.value === 'ML-DSA' ? '' : 'none';
     }
     algoSel.addEventListener('change', syncAlgo);
     syncAlgo();
@@ -378,7 +391,7 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
         var tpl = JSON.parse(raw);
         if (tpl.key_algo) { algoSel.value = tpl.key_algo; syncAlgo(); }
         if (tpl.key_size) {
-            (tpl.key_algo === 'EC' ? ecSel : rsaSel).value = String(tpl.key_size);
+            (sizeSels[tpl.key_algo] || rsaSel).value = String(tpl.key_size);
         }
         ['country','state','locality','org','ou','email'].forEach(function(f) {
             var el = document.getElementById('csr-' + f);
@@ -432,7 +445,6 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
             return false;
         }
 
-        var isEc = algoSel.value === 'EC';
         var keyUsage = [], extKeyUsage = [];
         document.querySelectorAll('.csr-ku:checked').forEach(function(el)  { keyUsage.push(el.value); });
         document.querySelectorAll('.csr-eku:checked').forEach(function(el) { extKeyUsage.push(el.value); });
@@ -441,7 +453,7 @@ $Modal->modal_print($modal_title, $content, _("Generate CSR"), "", false, "azure
             cn:            cn,
             sans:          (document.getElementById('csr-sans').value || '').trim(),
             key_algo:      algoSel.value,
-            key_size:      parseInt(isEc ? ecSel.value : rsaSel.value),
+            key_size:      parseInt(sizeSels[algoSel.value].value),
             key_usage:     keyUsage,
             ext_key_usage: extKeyUsage,
             country:       (document.getElementById('csr-country').value  || '').trim(),
