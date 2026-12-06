@@ -782,9 +782,10 @@ class SSL extends Common
 	 * @param  string|null $tls_version
 	 * @param  mixed       $kex_pq     1 = hybrid ML-KEM, 0 = classical, null = unknown (not probed)
 	 * @param  string|null $kex_group
+	 * @param  bool        $show_unknown  also show a grey badge when the key exchange is unknown
 	 * @return string
 	 */
-	public static function tls_badges($tls_version = null, $kex_pq = null, $kex_group = null): string
+	public static function tls_badges($tls_version = null, $kex_pq = null, $kex_group = null, bool $show_unknown = false): string
 	{
 		$html = "";
 		if (!is_null($tls_version) && $tls_version !== "") {
@@ -795,6 +796,9 @@ class SSL extends Common
 			$html .= (int)$kex_pq
 				? " <span class='badge bg-green-lt text-green' style='font-size:10px;' title='$title'>PQ</span>"
 				: " <span class='badge bg-orange-lt text-orange' style='font-size:10px;' title='$title'>" . _("no PQ") . "</span>";
+		}
+		elseif ($show_unknown) {
+			$html .= " <span class='badge bg-secondary-lt text-muted' style='font-size:10px;' title='" . htmlspecialchars(_("Key exchange unknown"), ENT_QUOTES, 'UTF-8') . "'>" . _("PQ unknown") . "</span>";
 		}
 		return $html;
 	}

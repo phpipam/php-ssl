@@ -23,4 +23,4 @@ $version = "{$version_major}.{$version_minor}.{$version_patch}";
  * Last agent version
  * @var string
  */
-$agent_last_version = "0.7";
+$agent_last_version = "0.9";

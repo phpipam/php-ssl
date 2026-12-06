@@ -38,6 +38,8 @@ CREATE TABLE `agents` (
   `last_error` text DEFAULT NULL,
   `protected` tinyint(4) NOT NULL DEFAULT 0,
   `version` varchar(20) DEFAULT NULL,
+  `kex_ok` tinyint(1) DEFAULT NULL,
+  `kex_error` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `atenants` (`t_id`),
   CONSTRAINT `atenants` FOREIGN KEY (`t_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -408,7 +410,8 @@ VALUES
   ('0030_logs_mediumtext.sql'),
   ('0031_users_layout.sql'),
   ('0032_key_algo_ml_dsa.sql'),
-  ('0033_hosts_kex.sql');
+  ('0033_hosts_kex.sql'),
+  ('0034_agents_kex.sql');
 
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;

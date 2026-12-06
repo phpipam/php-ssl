@@ -41,7 +41,7 @@ if(!isset($is_from_fetch)) {
 				print "	<td><a href='/".$_params['tenant']."/zones/".$h->name."/".$h->hostname."/'>".$h->hostname."</a></td>";
 				print "	<td><span class='badge bg-light-lt'>".$h->ip."</span></td>";
 				print "	<td>".$h_cert_status['text']."</td>";
-				print "	<td>".SSL::tls_badges($h->tls_version ?? null, $h->kex_pq ?? null, $h->kex_group ?? null)."</td>";
+				print "	<td>".SSL::tls_badges($h->tls_version ?? null, $h->kex_pq ?? null, $h->kex_group ?? null, true)."</td>";
 				print "</tr>";
 			}
 			print "</table>";

@@ -3174,3 +3174,27 @@ msgstr "Kvantno ranljivo (šibek algoritem)"
 
 msgid "no PQ"
 msgstr "brez PQ"
+
+msgid "The key exchange could not be probed (needs OpenSSL 3.5 or newer on this server). Rescan the host."
+msgstr "Ključne izmenjave ni bilo mogoče preveriti (potreben je OpenSSL 3.5 ali novejši na tem strežniku). Ponovno skenirajte gostitelja."
+
+msgid "The scanning agent did not report the key exchange (needs agent 0.8 or newer with OpenSSL 3.5 or newer). Rescan the host."
+msgstr "Agent ni poročal o izmenjavi ključev (potreben je agent 0.8 ali novejši z OpenSSL 3.5 ali novejšim). Ponovno skenirajte gostitelja."
+
+msgid "PQ unknown"
+msgstr "PQ neznano"
+
+msgid "Key exchange unknown"
+msgstr "Izmenjava ključev ni znana"
+
+msgid "Quantum safe key exchange (ML-KEM) is not supported"
+msgstr "Kvantno varna izmenjava ključev (ML-KEM) ni podprta"
+
+msgid "OpenSSL 3.5 or newer is needed on this server."
+msgstr "Na tem strežniku je potreben OpenSSL 3.5 ali novejši."
+
+msgid "Agent is too old, update it to version 0.8 or newer."
+msgstr "Agent je prestar, posodobite ga na različico 0.8 ali novejšo."
+
+msgid "OpenSSL 3.5 or newer is needed on the agent."
+msgstr "Na agentu je potreben OpenSSL 3.5 ali novejši."

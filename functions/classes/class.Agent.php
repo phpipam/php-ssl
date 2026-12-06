@@ -233,6 +233,31 @@ class Agent
 							$update['last_error'] = NULL;
 							$update['last_success'] = $datetime;
 							$update['version'] = !empty($resp_arr['version']) ? $resp_arr['version'] : "0";
+							// post-quantum key exchange support of the agent (migration 0034)
+							if ($this->has_kex_columns($Database)) {
+								$res = is_array($resp_arr['result'] ?? null) ? $resp_arr['result'] : [];
+								$err = (string) ($res['kex_error'] ?? "");
+								if (array_key_exists('kex_pq', $res) && $res['kex_pq'] !== null) {
+									// probe worked
+									$update['kex_ok'] = 1;
+									$update['kex_error'] = NULL;
+								}
+								elseif (!array_key_exists('kex_group', $res)) {
+									// agent older than 0.8 does not probe at all
+									$update['kex_ok'] = 0;
+									$update['kex_error'] = NULL;
+								}
+								elseif ($err !== "" && $err !== "handshake failed") {
+									// openssl missing or too old on the agent
+									$update['kex_ok'] = 0;
+									$update['kex_error'] = substr($err, 0, 255);
+								}
+								else {
+									// probe handshake failed for this target only, capability unknown
+									$update['kex_ok'] = NULL;
+									$update['kex_error'] = NULL;
+								}
+							}
 						}
 						// error
 						else {
@@ -256,6 +281,25 @@ class Agent
 		catch (Exception $e) {
 			print $e->getMessage() . "\n";
 		}
+	}
+
+	/**
+	 * Whether agents.kex_ok / agents.kex_error exist (migration 0034 applied).
+	 * @param  Database_PDO $Database
+	 * @return bool
+	 */
+	public function has_kex_columns(Database_PDO $Database): bool
+	{
+		static $exists = null;
+		if ($exists === null) {
+			try {
+				$exists = $Database->getObjectsQuery("show columns from `agents` like 'kex_ok'") ? true : false;
+			}
+			catch (Exception $e) {
+				$exists = false;
+			}
+		}
+		return $exists;
 	}
 
 	/**

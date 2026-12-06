@@ -42,8 +42,16 @@
 					print ((int)$host->kex_pq ? "<span class='badge bg-green-lt text-green'>"._("Quantum safe")."</span>" : "<span class='badge bg-orange-lt text-orange'>"._("Not quantum safe")."</span>");
 					print " ".htmlspecialchars($host->kex_group ?? '', ENT_QUOTES, 'UTF-8');
 				}
-				else {
+				elseif (is_null($host->last_check)) {
 					print "<span class='text-muted'>/</span>";
+				}
+				else {
+					// scanned, but no key exchange result
+					print "<span class='badge bg-secondary-lt'>"._("Not available")."</span> <span class='text-muted small'>";
+					print ($zone->atype ?? "local") == "local"
+						? _("The key exchange could not be probed (needs OpenSSL 3.5 or newer on this server). Rescan the host.")
+						: _("The scanning agent did not report the key exchange (needs agent 0.8 or newer with OpenSSL 3.5 or newer). Rescan the host.");
+					print "</span>";
 				}
 			?></td>
 		</tr>

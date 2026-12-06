@@ -80,7 +80,7 @@ else {
 	print "	<th data-field='hosts' class='text-center' style='width:20px;' data-width='20' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Hosts")."'>".'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-server"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3" /><path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2" /><path d="M7 8l0 .01" /><path d="M7 16l0 .01" /></svg>'."</th>";
 	print "	<th data-field='check' class='d-none d-lg-table-cell' style='width:150px;'>"._("Last check")."</th>";
 	print "	<th data-field='checks' class='d-none d-lg-table-cell' style='width:150px;'>"._("Last success")."</th>";
-	print "	<th data-field='version' class='text-center d-none d-lg-table-cell' style='width:80px;'>"._("Version")."</th>";
+	print "	<th data-field='version' class='text-center d-none d-lg-table-cell' style='width:130px;'>"._("Version")."</th>";
 	print "	<th data-field='edit' class='text-center' style='width:20px'><i class='fa fa-pencil' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Edit agent")."'></i></th>";
 	print "	<th data-field='refresh' class='text-center' style='width:20px'><i class='fa fa-refresh' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Retest agent")."'></i></th>";
 	print "	<th data-field='delete' class='text-center' style='width:20px;'><i class='fa fa-remove' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Delete agent")."'></i></th>";
@@ -146,7 +146,26 @@ else {
 				} else {
 					$version_badge = "<span class='badge bg-orange-lt text-orange' title='"._("Latest").": ".$agent_last_version."'>".$a->version."</span>";
 				}
-				print "\t<td class='text-center d-none d-lg-table-cell' style='width:80px;'>$version_badge</td>";
+				// warning if the agent cannot probe post-quantum (ML-KEM) key exchange
+				$kex_warning = "";
+				$kex_reason = null;
+				if ($a->atype == "local") {
+					if (!SSL::pq_probe_supported()) $kex_reason = _("OpenSSL 3.5 or newer is needed on this server.");
+				}
+				elseif (!is_null($a->last_success)) {
+					$ver_known = !empty($a->version) && $a->version !== '0';
+					if (!$ver_known || version_compare($a->version, "0.8", "<")) {
+						$kex_reason = _("Agent is too old, update it to version 0.8 or newer.");
+					}
+					elseif (isset($a->kex_ok) && $a->kex_ok === "0") {
+						$kex_reason = strlen((string)$a->kex_error) > 0 ? $a->kex_error : _("OpenSSL 3.5 or newer is needed on the agent.");
+					}
+				}
+				if (!is_null($kex_reason)) {
+					$kex_title = htmlspecialchars(_("Quantum safe key exchange (ML-KEM) is not supported").": ".$kex_reason, ENT_QUOTES, 'UTF-8');
+					$kex_warning = " <span class='text-orange' title='$kex_title' data-bs-toggle='tooltip'><svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/><path d='M12 9v4' /><path d='M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.871l-8.106 -13.534a1.914 1.914 0 0 0 -3.274 0z' /><path d='M12 16h.01' /></svg> <span style='font-size:11px'>ML-KEM</span></span>";
+				}
+				print "\t<td class='text-center d-none d-lg-table-cell' style='width:130px;white-space:nowrap'>$version_badge$kex_warning</td>";
 				// actions
 				print "	<td class='text-center' style='padding:0.5rem 0.2rem;width:20px;border-left:1px solid var(--tblr-table-border-color);'>";
 				print "		<a href='/route/modals/agents/edit.php?id=".$a->id."&action=edit&tenant=".$a->t_id."' data-bs-toggle='modal' data-bs-target='#modal1' class='".$user->actions_disabled."'>";

@@ -3142,3 +3142,27 @@ msgstr "Quantenanfällig (schwacher Algorithmus)"
 
 msgid "no PQ"
 msgstr "kein PQ"
+
+msgid "The key exchange could not be probed (needs OpenSSL 3.5 or newer on this server). Rescan the host."
+msgstr "Der Schlüsselaustausch konnte nicht geprüft werden (OpenSSL 3.5 oder neuer auf diesem Server nötig). Host erneut scannen."
+
+msgid "The scanning agent did not report the key exchange (needs agent 0.8 or newer with OpenSSL 3.5 or newer). Rescan the host."
+msgstr "Der Scan-Agent hat den Schlüsselaustausch nicht gemeldet (Agent 0.8 oder neuer mit OpenSSL 3.5 oder neuer nötig). Host erneut scannen."
+
+msgid "PQ unknown"
+msgstr "PQ unbekannt"
+
+msgid "Key exchange unknown"
+msgstr "Schlüsselaustausch unbekannt"
+
+msgid "Quantum safe key exchange (ML-KEM) is not supported"
+msgstr "Quantensicherer Schlüsselaustausch (ML-KEM) wird nicht unterstützt"
+
+msgid "OpenSSL 3.5 or newer is needed on this server."
+msgstr "Auf diesem Server wird OpenSSL 3.5 oder neuer benötigt."
+
+msgid "Agent is too old, update it to version 0.8 or newer."
+msgstr "Der Agent ist zu alt, aktualisieren Sie ihn auf Version 0.8 oder neuer."
+
+msgid "OpenSSL 3.5 or newer is needed on the agent."
+msgstr "Auf dem Agent wird OpenSSL 3.5 oder neuer benötigt."
