@@ -19,5 +19,20 @@ print "</tr>";
 print "	<td class='text-secondary'>"._("TLS version")."</th>";
 print "	<td>".$fetched_cert->tls_proto."</td>";
 print "</tr>";
+// post-quantum key exchange (set by route/fetch/result.php; false = handshake failed, null = not probed)
+if (isset($fetch_kex) && $fetch_kex !== null) {
+	print "<tr>";
+	print "	<td class='text-secondary'>"._("Key exchange")."</td>";
+	if ($fetch_kex === false) {
+		$kex_err = !empty($fetch_kex_error) ? " <span class='text-muted small'>".htmlspecialchars($fetch_kex_error, ENT_QUOTES, 'UTF-8')."</span>" : "";
+		print "	<td><span class='badge bg-secondary-lt'>"._("Not available")."</span>".$kex_err."</td>";
+	} else {
+		$kex_badge = $fetch_kex['pq']
+			? "<span class='badge bg-green-lt'>"._("Quantum safe")."</span>"
+			: "<span class='badge bg-orange-lt'>"._("Not quantum safe")."</span>";
+		print "	<td>".htmlspecialchars($fetch_kex['group'] ?: '-', ENT_QUOTES, 'UTF-8')." ".$kex_badge."</td>";
+	}
+	print "</tr>";
+}
 print "</table>";
 print "</div>";

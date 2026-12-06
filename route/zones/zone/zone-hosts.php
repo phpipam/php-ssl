@@ -32,6 +32,18 @@ else {
 	}
 
 
+	// key exchange filter
+	if ($SSL->has_kex_columns()) {
+		print "<div style='margin-bottom:10px'>";
+		print "<select id='hosts-kex' class='form-select form-select-sm' style='width:auto' title='"._("Key exchange")."'>";
+		print "<option value=''>"._("Key exchange").": "._("All")."</option>";
+		print "<option value='pq'>"._("Quantum safe key exchange")."</option>";
+		print "<option value='nopq'>"._("Not quantum safe key exchange")."</option>";
+		print "<option value='unknown'>"._("Unknown")."</option>";
+		print "</select>";
+		print "</div>";
+	}
+
 	print "<div class='card' style='margin:$margin'>";
 
 	print "<input type='hidden' id='zone_id' value='".@$zone->id."'>";
@@ -95,6 +107,10 @@ window.ajaxRequest2 = params => {
     if(zone_id) {
         data.zone_id = zone_id;
     }
+    // key exchange filter
+    if ($('#hosts-kex').length) {
+        data.kex = $('#hosts-kex').val();
+    }
     // If search_term exists, use it
     if(search_term) {
         data.search = search_term;
@@ -116,6 +132,8 @@ window.ajaxRequest2 = params => {
         }
     });
 }
+
+$(document).on('change', '#hosts-kex', function () { $('#zone_hosts').bootstrapTable('refresh'); });
 
 function loadingMessage () {
   return '<span class="loading-wrap">' +

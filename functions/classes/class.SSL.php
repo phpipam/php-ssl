@@ -253,6 +253,12 @@ class SSL extends Common
 				$certificate = $this->process_fetch_result($errno, $errstr, $execution_time, $p, $client);
 				// if not false quit, we found something
 				if ($certificate !== false) {
+					// post-quantum key exchange of the port that answered (only when the columns exist)
+					if ($this->has_kex_columns()) {
+						$kex = $this->probe_pq_kex($host->hostname, $p);
+						$certificate['kex_group'] = $kex === false ? null : $kex['group'];
+						$certificate['kex_pq']    = $kex === false ? null : (int) $kex['pq'];
+					}
 					return $certificate;
 				}
 				// restore error handler
@@ -308,6 +314,93 @@ class SSL extends Common
 				return false;
 			}
 		}
+	}
+
+	/**
+	 * Whether the openssl binary is 3.5 or newer (ML-KEM support).
+	 */
+	public static function pq_probe_supported(): bool
+	{
+		static $ok = null;
+		if ($ok === null) {
+			$out = @shell_exec('openssl version 2>/dev/null');
+			$ok = is_string($out) && preg_match('/OpenSSL\s+(\d+)\.(\d+)/', $out, $m) && ((int)$m[1] > 3 || ((int)$m[1] === 3 && (int)$m[2] >= 5));
+		}
+		return $ok;
+	}
+
+	/**
+	 * Probes the TLS key exchange of a host for post-quantum support (hybrid ML-KEM).
+	 *
+	 * Offers only X25519MLKEM768 in a TLS 1.3 handshake (like isquantumsafe.net). When the server
+	 * refuses it, a second handshake with default groups reports the classical group in use.
+	 * Needs the openssl binary 3.5+ and runs locally (not via agents).
+	 *
+	 * @method probe_pq_kex
+	 * @param  string $host
+	 * @param  int $port
+	 * @return array|false  ['pq' => bool, 'group' => string, 'tls' => string, 'cipher' => string] or false when no handshake was possible
+	 */
+	public function probe_pq_kex($host, $port = 443)
+	{
+		// older openssl rejects the group and every host would wrongly look classical
+		if (!self::pq_probe_supported()) {
+			return false;
+		}
+		if (!preg_match('/^[A-Za-z0-9.\-:]+$/', (string) $host) || (int) $port < 1 || (int) $port > 65535) {
+			return false;
+		}
+		$target = (strpos($host, ':') !== false ? "[$host]" : $host) . ":" . (int) $port;
+		// fixed set of groups, never user input
+		$attempts = [['-tls1_3', '-groups', 'X25519MLKEM768'], []];
+
+		foreach ($attempts as $i => $extra) {
+			$cmd = array_merge(['openssl', 's_client', '-connect', $target, '-servername', $host], $extra);
+			$proc = @proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+			if (!is_resource($proc)) {
+				return false;
+			}
+			fclose($pipes[0]);
+			stream_set_blocking($pipes[1], false);
+			$out = "";
+			$end = microtime(true) + $this->timeout + 5;
+			while (microtime(true) < $end) {
+				$chunk = fread($pipes[1], 8192);
+				if ($chunk !== false && $chunk !== "") { $out .= $chunk; continue; }
+				if (feof($pipes[1])) break;
+				usleep(50000);
+			}
+			$status = proc_get_status($proc);
+			if ($status['running']) proc_terminate($proc, 9);
+			fclose($pipes[1]); fclose($pipes[2]);
+			proc_close($proc);
+
+			if (!preg_match('/Protocol\s*:\s*(\S+)/', $out, $tls)) {
+				continue; // handshake failed, try fallback
+			}
+			preg_match('/Negotiated TLS1\.3 group:\s*(\S+)/', $out, $grp);
+			if (!$grp) {
+				preg_match('/(?:Peer|Server) Temp Key:\s*([^\n]+)/', $out, $grp);
+				// "ECDH, prime256v1, 256 bits" -> "ECDH prime256v1"; "X25519, 253 bits" -> "X25519"
+				if ($grp) {
+					$parts = array_map('trim', explode(',', $grp[1]));
+					$grp[1] = implode(' ', array_filter($parts, fn($x) => !preg_match('/\bbits$/', $x)));
+				}
+			}
+			preg_match('/Cipher is\s*(\S+)/', $out, $cip);
+			$group = trim($grp[1] ?? '');
+			// failed handshake: s_client still prints the protocol but group <NULL> and cipher (NONE)
+			if ($group === '' || $group === '<NULL>' || ($cip[1] ?? '(NONE)') === '(NONE)') {
+				continue;
+			}
+			return [
+				'pq'     => stripos($group, 'MLKEM') !== false || stripos($group, 'KYBER') !== false,
+				'group'  => $group,
+				'tls'    => $tls[1],
+				'cipher' => $cip[1] ?? '',
+			];
+		}
+		return false;
 	}
 
 	/**
@@ -680,6 +773,66 @@ class SSL extends Common
 		catch (Exception $e) {
 			$this->errors[] = $e->getMessage();
 			$this->result_die();
+		}
+	}
+
+	/**
+	 * HTML badges for the TLS version and the post-quantum key exchange of a host (from the last scan).
+	 *
+	 * @param  string|null $tls_version
+	 * @param  mixed       $kex_pq     1 = hybrid ML-KEM, 0 = classical, null = unknown (not probed)
+	 * @param  string|null $kex_group
+	 * @return string
+	 */
+	public static function tls_badges($tls_version = null, $kex_pq = null, $kex_group = null): string
+	{
+		$html = "";
+		if (!is_null($tls_version) && $tls_version !== "") {
+			$html .= "<span class='badge' style='font-size:10px;'>" . htmlspecialchars($tls_version, ENT_QUOTES, 'UTF-8') . "</span>";
+		}
+		if (!is_null($kex_pq) && $kex_pq !== "") {
+			$title = htmlspecialchars(((int)$kex_pq ? _("Quantum safe key exchange") : _("Not quantum safe key exchange")) . ($kex_group ? " (" . $kex_group . ")" : ""), ENT_QUOTES, 'UTF-8');
+			$html .= (int)$kex_pq
+				? " <span class='badge bg-green-lt text-green' style='font-size:10px;' title='$title'>PQ</span>"
+				: " <span class='badge bg-orange-lt text-orange' style='font-size:10px;' title='$title'>" . _("no PQ") . "</span>";
+		}
+		return $html;
+	}
+
+	/**
+	 * Whether hosts.kex_group / hosts.kex_pq exist (migration 0033 applied).
+	 */
+	public function has_kex_columns(): bool
+	{
+		static $exists = null;
+		if ($exists === null) {
+			try {
+				$exists = $this->Database->getObjectsQuery("show columns from `hosts` like 'kex_pq'") ? true : false;
+			}
+			catch (Exception $e) {
+				$exists = false;
+			}
+		}
+		return $exists;
+	}
+
+	/**
+	 * Saves the key exchange result of the last scan for a host (called after every successful scan).
+	 * Remote agents do not report it, the values are then reset to NULL.
+	 *
+	 * @param  int $host_id
+	 * @param  array $fetched  result of fetch_website_certificate()
+	 */
+	public function update_host_kex($host_id, $fetched): void
+	{
+		if (!$this->has_kex_columns()) {
+			return;
+		}
+		try {
+			$this->Database->runQuery("update hosts set kex_group = ?, kex_pq = ? where id = ?", [$fetched['kex_group'] ?? null, $fetched['kex_pq'] ?? null, $host_id]);
+		}
+		catch (Exception $e) {
+			$this->errors[] = $e->getMessage();
 		}
 	}
 

@@ -31,6 +31,24 @@
 		</tr>
 
 		<tr>
+			<td class='text-secondary'><?php print _("TLS version"); ?></td>
+			<td><?php print !empty($host->tls_version) ? SSL::tls_badges($host->tls_version, null) : "/"; ?></td>
+		</tr>
+
+		<tr>
+			<td class='text-secondary'><?php print _("Key exchange"); ?></td>
+			<td><?php
+				if (isset($host->kex_pq) && !is_null($host->kex_pq)) {
+					print ((int)$host->kex_pq ? "<span class='badge bg-green-lt text-green'>"._("Quantum safe")."</span>" : "<span class='badge bg-orange-lt text-orange'>"._("Not quantum safe")."</span>");
+					print " ".htmlspecialchars($host->kex_group ?? '', ENT_QUOTES, 'UTF-8');
+				}
+				else {
+					print "<span class='text-muted'>/</span>";
+				}
+			?></td>
+		</tr>
+
+		<tr>
 			<td class='text-secondary'><?php print _("Port group"); ?></td>
 			<td><span class='badge'><?php print htmlspecialchars($port_group_name); ?></span></td>
 		</tr>

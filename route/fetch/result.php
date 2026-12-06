@@ -70,6 +70,24 @@ else {
 		// br
 		print "<br><br>";
 
+		// post-quantum key exchange probe (local agent only, needs openssl 3.5+)
+		$fetch_kex = null;
+		if ($agent->atype!="local") {
+			// agent reports the key exchange of the port it scanned (agent >= 0.8, openssl 3.5+); no group = not available
+			if (!empty($fetched_cert->kex_group)) {
+				$fetch_kex = ['pq' => (bool) $fetched_cert->kex_pq, 'group' => $fetched_cert->kex_group];
+			}
+			elseif (property_exists($fetched_cert, 'kex_group')) {
+				// agent >= 0.8 could not probe: keep its reason (agent >= 0.9)
+				$fetch_kex = false;
+				$fetch_kex_error = (string) ($fetched_cert->kex_error ?? "");
+			}
+		}
+		else {
+			$u = parse_url($_POST['website']);
+			$fetch_kex = $SSL->probe_pq_kex($u['host'] ?? '', $u['port'] ?? ($u['scheme']=="http" ? 80 : 443));
+		}
+
 		// show parsed cert
 		include(dirname(__FILE__)."/../certificates/certificate.php");
 

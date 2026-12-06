@@ -31,6 +31,9 @@ try {
 	}
 
 
+	// key exchange columns exist only after migration 0033
+	$kex_cols = $SSL->has_kex_columns() ? "h.kex_group, h.kex_pq, " : "";
+
 	// query
 	$query     = "";
 	$query_all = "";
@@ -41,13 +44,13 @@ try {
 
 	if(!$has_zone_id) {
 		// No zone_id - query all hosts
-		$query 	   .= "select h.id, h.z_id, h.c_id, h.hostname, h.ip, h.port, h.pg_id, h.ignore, h.mute, h.h_recipients, h.last_check, h.last_change, h.tls_version, h.z_id, z.name as zone_name, z.t_id, t.href as tenant_href, t.name as tenant_name, c.certificate, c.expires, c.serial as cert_serial from hosts h left join zones z on h.z_id = z.id left join tenants t on z.t_id = t.id left join certificates c on h.c_id = c.id where 1=1 ";
+		$query 	   .= "select h.id, h.z_id, h.c_id, h.hostname, h.ip, h.port, h.pg_id, h.ignore, h.mute, h.h_recipients, h.last_check, h.last_change, h.tls_version, ".$kex_cols."h.z_id, z.name as zone_name, z.t_id, t.href as tenant_href, t.name as tenant_name, c.certificate, c.expires, c.serial as cert_serial from hosts h left join zones z on h.z_id = z.id left join tenants t on z.t_id = t.id left join certificates c on h.c_id = c.id where 1=1 ";
 		$query_all .= "select count(*) as cnt from hosts h left join zones z on h.z_id = z.id left join tenants t on z.t_id = t.id left join certificates c on h.c_id = c.id where 1=1 ";
 	}
 	else {
 		// Specific zone
 		$zone_id = $_POST['zone_id'];
-		$query 	   .= "select h.id, h.z_id, h.c_id, h.hostname, h.ip, h.port, h.pg_id, h.ignore, h.mute, h.h_recipients, h.last_check, h.last_change, h.tls_version, h.z_id, z.name as zone_name, z.t_id, t.href as tenant_href, t.name as tenant_name, c.certificate, c.expires, c.serial as cert_serial from hosts h left join zones z on h.z_id = z.id left join tenants t on z.t_id = t.id left join certificates c on h.c_id = c.id where h.z_id = :zone_id ";
+		$query 	   .= "select h.id, h.z_id, h.c_id, h.hostname, h.ip, h.port, h.pg_id, h.ignore, h.mute, h.h_recipients, h.last_check, h.last_change, h.tls_version, ".$kex_cols."h.z_id, z.name as zone_name, z.t_id, t.href as tenant_href, t.name as tenant_name, c.certificate, c.expires, c.serial as cert_serial from hosts h left join zones z on h.z_id = z.id left join tenants t on z.t_id = t.id left join certificates c on h.c_id = c.id where h.z_id = :zone_id ";
 		$query_all .= "select count(*) as cnt from hosts h left join zones z on h.z_id = z.id left join tenants t on z.t_id = t.id left join certificates c on h.c_id = c.id where h.z_id = :zone_id ";
 		$vars['zone_id'] = $zone_id;
 	}
@@ -74,6 +77,18 @@ try {
 		$query         .= " and (h.hostname like :search or h.ip like :search or ifnull(c.serial,'') like :search)";
 		$query_all     .= " and (h.hostname like :search or h.ip like :search or ifnull(c.serial,'') like :search)";
 		$vars['search']  = "%".$_POST['search']."%";
+	}
+
+	// key exchange filter (pq = quantum safe, nopq = classical, unknown = not probed)
+	if ($kex_cols !== "" && isset($_POST['kex'])) {
+		$kex_where = match ((string) $_POST['kex']) {
+			'pq'      => " and h.kex_pq = 1",
+			'nopq'    => " and h.kex_pq = 0",
+			'unknown' => " and h.kex_pq is null",
+			default   => "",
+		};
+		$query     .= $kex_where;
+		$query_all .= $kex_where;
 	}
 
 	// filter ?
@@ -145,8 +160,8 @@ try {
 			// port
 			$h->port_formatted = strlen($h->port)>0 ? $h->port : "/";
 
-			// tls version
-			$h->tls_formatted = !is_null($h->tls_version) && $cert_parsed['serialNumberHex']!="/" ? "<span class='text-muted' style='font-size:10px;'>".$h->tls_version."</span>" : "";
+			// TLS version and post-quantum key exchange of the last scan
+			$h->tls_formatted = $cert_parsed['serialNumberHex']!="/" ? SSL::tls_badges($h->tls_version, $h->kex_pq ?? null, $h->kex_group ?? null) : "";
 
 			// domain / CN
 			$h->domain = isset($cert_parsed['subject']['CN']) ? $cert_parsed['subject']['CN'] : "/";
@@ -199,7 +214,7 @@ try {
 					<a class="dropdown-item '.($User->get_user_permissions(2) ? '' : 'disabled').'" href="/route/modals/testssl/request-host.php?hostname='.urlencode($h->hostname).'&port='.(int)$h->port.'&t_id='.(int)$h->t_id.'" data-bs-toggle="modal" data-bs-target="#modal1">'.$_flask_svg.' '._("Request testSSL scan").'</a>';
 
 			// build hostname link — badge embedded right after the hostname
-			$h->hostname_html = "<strong><a style='color:var(--tblr-body-color)' href='/".$h->tenant_href."/zones/".$h->zone_name."/".$h->hostname."/'>".$h->hostname."</a></strong>".$_testssl_badge." ".$status_icons."<br><span class='text-muted' style='font-weight:normal;font-size:11px;'>".$h->ip_formatted."</span>";
+			$h->hostname_html = "<strong><a style='color:var(--tblr-body-color)' href='/".$h->tenant_href."/zones/".$h->zone_name."/".$h->hostname."/'>".$h->hostname."</a></strong>".$_testssl_badge." ".$status_icons."<br><span class='text-muted' style='font-weight:normal;font-size:11px;'>".$h->ip_formatted."</span> ".$h->tls_formatted;
 
 			// domain/issuer column
 			$h->domain_issuer = $h->domain."<br><span class='text-muted'>".$h->issuer."</span>";

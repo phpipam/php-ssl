@@ -756,6 +756,8 @@ function scan_host($host, $execution_time, $tenant_id)
 		}
 		// get IP if not set from remote agent
 		$ip = !isset($host_certificate['ip']) ? $SSL->resolve_ip($host->hostname) : $host_certificate['ip'];
+		// key exchange of this scan
+		$SSL->update_host_kex($host->host_id, $host_certificate);
 		// if Id of certificate changed
 		if($host->c_id!=$cert_id) {
 			// get new cert

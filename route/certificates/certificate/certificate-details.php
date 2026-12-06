@@ -30,15 +30,13 @@ print "	<td>".$certificate_details['version']."</td>";
 print "</tr>";
 print "<tr>";
 print "	<td class='text-secondary'>"._("Signature algorithm")."</td>";
-print "	<td>".$certificate_details['signatureTypeSN']."</td>";
-print "</tr>";
-if(Certificates::quantum_info_enabled() && !empty($certificate->certificate)) {
+$pq_badge = "";
+if(!empty($certificate->certificate)) {
 	$pq = $Certificates->classify_cert($certificate->certificate);
-	print "<tr>";
-	print "	<td class='text-secondary'>"._("Quantum safety")."</td>";
-	print "	<td>".Certificates::safety_icon($pq['level'], $pq['key_label'], $pq['sig'])." <span class='text-secondary'>".Certificates::safety_text($pq['level'])."</span></td>";
-	print "</tr>";
+	$pq_badge = " ".Certificates::safety_badge($pq['level'], $pq['key_label'], $pq['sig']);
 }
+print "	<td>".$certificate_details['signatureTypeSN'].$pq_badge."</td>";
+print "</tr>";
 print "<tr>";
 print "	<td class='text-secondary'>"._("Valid from")."</td>";
 print "	<td>".date("Y-m-d H:i:s", $certificate_details['validFrom_time_t'])."</td>";

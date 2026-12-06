@@ -952,15 +952,6 @@ class Certificates extends Common
 	}
 
 	/**
-	 * Whether quantum safety information is shown (`$quantum_info` in config.php; off when not set).
-	 */
-	public static function quantum_info_enabled(): bool
-	{
-		global $quantum_info;
-		return !empty($quantum_info);
-	}
-
-	/**
 	 * Quantum safety classification of a certificate.
 	 *
 	 * Levels (worst of key and signature wins):
@@ -1015,15 +1006,6 @@ class Certificates extends Common
 		return ['sig' => $sig !== '' ? $sig : '/', 'key_type' => $type, 'key_bits' => $bits, 'key_label' => $label !== '' ? $label : '/', 'level' => $level];
 	}
 
-	/**
-	 * Icon (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
-	 * Exclamation for everything that is not quantum safe, shield for quantum safe.
-	 */
-	public static function safety_text(string $level): string
-	{
-		return (self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'])[1];
-	}
-
 	/** @return array level => [colour, label, tooltip] */
 	private static function safety_levels(): array
 	{
@@ -1031,22 +1013,18 @@ class Certificates extends Common
 			'safe'       => ['green',  _("Quantum safe"),       _("Post-quantum key and signature.")],
 			'partial'    => ['yellow', _("Partially safe"),     _("Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge.")],
 			'vulnerable' => ['orange', _("Quantum vulnerable"), _("RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm).")],
-			'weak'       => ['red',    _("Weak"),               _("Insecure even today: short key, DSA or an MD5/SHA-1 signature.")],
-];
+			'weak'       => ['red',    _("Quantum vulnerable (weak algorithm)"), _("Quantum vulnerable and insecure even today: short key, DSA or an MD5/SHA-1 signature.")],
+		];
 	}
 
 	/**
-	 * Icon (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
-	 * Exclamation for everything that is not quantum safe, shield for quantum safe.
+	 * Badge (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
 	 */
-	public static function safety_icon(string $level, string $key = '', string $sig = ''): string
+	public static function safety_badge(string $level, string $key = '', string $sig = ''): string
 	{
 		[$col, $text, $tip] = self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'];
-		$title = htmlspecialchars("$text - $tip" . ($key !== '' ? " [$key, $sig]" : ""), ENT_QUOTES);
-		$svg = $level === 'safe'
-			? "<path d='M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3' /><path d='M9 12l2 2l4 -4' />"
-			: "<path d='M12 9v4' /><path d='M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.871l-8.106 -13.534a1.914 1.914 0 0 0 -3.274 0z' /><path d='M12 16h.01' />";
-		return " <span class='text-{$col}' title='{$title}'><svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/>{$svg}</svg></span>";
+		$title = htmlspecialchars("$tip" . ($key !== '' ? " [$key, $sig]" : ""), ENT_QUOTES);
+		return "<span class='badge bg-{$col}-lt text-{$col}' title='{$title}'>" . htmlspecialchars($text, ENT_QUOTES) . "</span>";
 	}
 
 	/**

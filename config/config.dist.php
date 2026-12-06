@@ -68,17 +68,6 @@ $expired_after_days = 7;
 $log_object = true;
 
 /**
- * Show quantum safety information for certificates.
- *
- * Adds a safety icon after the serial number in certificate lists, the "Quantum unsafe" tab,
- * the quantum safety filters and a quantum safety row in the certificate details.
- * Off when this setting is missing.
- *
- * @var bool
- */
-$quantum_info = true;
-
-/**
  * Number of days to retain database backups.
  *
  * Backups older than this value will be removed by the backup cronjob.

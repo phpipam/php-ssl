@@ -291,6 +291,8 @@ CREATE TABLE `hosts` (
   `ip` varchar(15) CHARACTER SET utf8 DEFAULT NULL,
   `port` int(5) DEFAULT NULL,
   `tls_version` varchar(32) COLLATE utf8_slovenian_ci DEFAULT NULL,
+  `kex_group` varchar(64) DEFAULT NULL,
+  `kex_pq` tinyint(1) DEFAULT NULL,
   `h_recipients` text CHARACTER SET utf8 DEFAULT NULL,
   `last_check` timestamp NULL DEFAULT NULL,
   `last_success` timestamp NULL DEFAULT NULL,
@@ -306,9 +308,9 @@ CREATE TABLE `hosts` (
 LOCK TABLES `hosts` WRITE;
 /*!40000 ALTER TABLE `hosts` DISABLE KEYS */;
 
-INSERT INTO `hosts` (`id`, `z_id`, `c_id`, `c_id_old`, `pg_id`, `ignore`, `mute`, `hostname`, `ip`, `port`, `tls_version`, `h_recipients`, `last_check`, `last_success`, `last_change`)
+INSERT INTO `hosts` (`id`, `z_id`, `c_id`, `c_id_old`, `pg_id`, `ignore`, `mute`, `hostname`, `ip`, `port`, `tls_version`, `kex_group`, `kex_pq`, `h_recipients`, `last_check`, `last_success`, `last_change`)
 VALUES
-  (1, 1, NULL, NULL, 1, 0, 0, 'google.com', NULL, NULL, NULL, NULL, NULL, NULL, '2026-05-14 08:10:49');
+  (1, 1, NULL, NULL, 1, 0, 0, 'google.com', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-05-14 08:10:49');
 
 /*!40000 ALTER TABLE `hosts` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -405,7 +407,8 @@ VALUES
   ('0029_nmap_scans_pg_id.sql'),
   ('0030_logs_mediumtext.sql'),
   ('0031_users_layout.sql'),
-  ('0032_key_algo_ml_dsa.sql');
+  ('0032_key_algo_ml_dsa.sql'),
+  ('0033_hosts_kex.sql');
 
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;

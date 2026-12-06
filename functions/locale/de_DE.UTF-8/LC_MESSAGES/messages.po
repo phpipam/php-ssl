@@ -3112,3 +3112,33 @@ msgstr "RSA, ECDSA und EdDSA können von einem großen Quantencomputer gebrochen
 
 msgid "Insecure even today: short key, DSA or an MD5/SHA-1 signature."
 msgstr "Schon heute unsicher: kurzer Schlüssel, DSA oder MD5/SHA-1-Signatur."
+
+msgid "Key exchange"
+msgstr "Schlüsselaustausch"
+
+msgid "Group"
+msgstr "Gruppe"
+
+msgid "Cipher"
+msgstr "Cipher"
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+msgid "TLS handshake for the key exchange check failed."
+msgstr "TLS-Handshake für die Prüfung des Schlüsselaustauschs fehlgeschlagen."
+
+msgid "Quantum safe key exchange"
+msgstr "Quantensicherer Schlüsselaustausch"
+
+msgid "Not quantum safe key exchange"
+msgstr "Nicht quantensicherer Schlüsselaustausch"
+
+msgid "Not quantum safe"
+msgstr "Nicht quantensicher"
+
+msgid "Quantum vulnerable (weak algorithm)"
+msgstr "Quantenanfällig (schwacher Algorithmus)"
+
+msgid "no PQ"
+msgstr "kein PQ"

@@ -3144,3 +3144,33 @@ msgstr "RSA, ECDSA in EdDSA lahko razbije velik kvantni računalnik (Shorov algo
 
 msgid "Insecure even today: short key, DSA or an MD5/SHA-1 signature."
 msgstr "Nevarno že danes: kratek ključ, DSA ali podpis MD5/SHA-1."
+
+msgid "Key exchange"
+msgstr "Izmenjava ključev"
+
+msgid "Group"
+msgstr "Skupina"
+
+msgid "Cipher"
+msgstr "Šifra"
+
+msgid "Not available"
+msgstr "Ni na voljo"
+
+msgid "TLS handshake for the key exchange check failed."
+msgstr "TLS rokovanje za preverjanje izmenjave ključev ni uspelo."
+
+msgid "Quantum safe key exchange"
+msgstr "Kvantno varna izmenjava ključev"
+
+msgid "Not quantum safe key exchange"
+msgstr "Kvantno nevarna izmenjava ključev"
+
+msgid "Not quantum safe"
+msgstr "Kvantno nevarno"
+
+msgid "Quantum vulnerable (weak algorithm)"
+msgstr "Kvantno ranljivo (šibek algoritem)"
+
+msgid "no PQ"
+msgstr "brez PQ"

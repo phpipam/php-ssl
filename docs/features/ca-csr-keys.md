@@ -61,7 +61,7 @@ CSRs can use an ML-DSA key (FIPS 204) in addition to RSA and EC: `key_algo = 'ML
 
 ## Quantum safety of certificates
 
-The certificates list marks the safety level with an icon after the serial number (exclamation = not quantum safe, shield = quantum safe; the tooltip names the level, key and signature algorithm) (`Certificates::classify_cert()`, worst of key and signature wins):
+The certificate details page shows the safety level as a badge after the "Signature algorithm" (the tooltip names the key and signature algorithm) (`Certificates::classify_cert()`, worst of key and signature wins):
 
 | Level | Meaning |
 |-------|---------|
@@ -72,4 +72,4 @@ The certificates list marks the safety level with an icon after the serial numbe
 
 The tab **Quantum unsafe** (`/certificates/unsafe/`) lists everything that is not "Quantum safe". The selects above every certificate list filter on level, signature algorithm and key (type and size); their options and counts come from `route/ajax/certificates.php` with `facets=1`. Classification parses the stored PEM, so filtered requests load all rows of the list before paginating in PHP; nothing is stored in the database.
 
-The certificate details page shows the level in a "Quantum safety" row after "Signature algorithm". All of this (icon, tab, filters, details row) can be switched off with `$quantum_info` in `config/config.php`: it is shown only when set to `true`, and off when the setting is missing (see `config/config.dist.php`).
+The manual fetch page (`/{tenant}/fetch/`) also probes the TLS key exchange of the host (`SSL::probe_pq_kex()`, OpenSSL 3.5+, local agent only) and shows it in the "Connection details" card. Every scan also stores the result per host (`hosts.kex_group`, `hosts.kex_pq`, migration 0033; shown as a PQ / no PQ badge under the hostname in the hosts list). Remote agents (version 0.8+) run the same probe and return `kex_group` / `kex_pq`; without OpenSSL 3.5+ on the agent or server the values stay NULL and no badge is shown.
