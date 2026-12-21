@@ -521,22 +521,24 @@ class Certificates extends Common
 		// valid flag
 		$valid = false;
 		// to lower
-		$domain = strtolower($domain);
+		$domain = strtolower((string) $domain);
 
 		// valid domains
 		$valid_domains = [];
-		// subject
-		$valid_domains[] = $cert_parsed['subject']['CN'];
+		// subject - openssl returns an array when the subject has more than one CN
+		foreach ((array) ($cert_parsed['subject']['CN'] ?? []) as $cn) {
+			$valid_domains[] = (string) $cn;
+		}
 		// altnames
-		$altnames = explode(",", $cert_parsed['extensions']['subjectAltName']);
-		if (is_array($altnames)) {
-			foreach ($altnames as $n) {
-				$valid_domains[] = substr($n, strpos($n, ":") + 1);
+		$san = $cert_parsed['extensions']['subjectAltName'] ?? "";
+		if (strlen($san) > 0) {
+			foreach (explode(",", $san) as $n) {
+				$valid_domains[] = trim(substr($n, strpos($n, ":") + 1));
 			}
 		}
 
 		// unique
-		$valid_domains = array_values(array_unique($valid_domains));
+		$valid_domains = array_values(array_unique(array_filter($valid_domains, 'strlen')));
 
 		// loop and check validity
 		foreach ($valid_domains as $d) {

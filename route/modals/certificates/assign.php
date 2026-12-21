@@ -50,8 +50,9 @@ else {
 		$hostname = strtolower($host->hostname);
 		function cert_matches_hostname(string $hostname, array $parsed): bool {
 			$names = [];
-			if (!empty($parsed['subject']['CN'])) {
-				$names[] = strtolower($parsed['subject']['CN']);
+			// openssl returns an array when the subject has more than one CN
+			foreach ((array) ($parsed['subject']['CN'] ?? []) as $cn) {
+				$names[] = strtolower((string) $cn);
 			}
 			$san_raw = $parsed['extensions']['subjectAltName'] ?? '';
 			foreach (explode(',', $san_raw) as $part) {
