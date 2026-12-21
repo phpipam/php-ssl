@@ -32,7 +32,8 @@ else {
 <!-- <div> -->
 <?php
 $Certificates->get_all_ignored_issuers();
-$certificates = $Certificates->get_expired ($days, $days_expired);
+// hosts with muted notifications are left out, as in the expiry notification cron
+$certificates = $Certificates->get_expired ($days, $days_expired, true);
 
 // none
 if (sizeof($certificates)==0) {
