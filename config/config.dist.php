@@ -41,6 +41,17 @@ ini_set('display_startup_errors', 0);
 error_reporting(E_ALL ^ E_NOTICE ^ E_STRICT);
 
 /**
+ * Directory for the PHP error log (error-YYYY-MM-DD.log, one JSON line per error).
+ *
+ * Errors shown to users carry a reference (e.g. E-20261221-3F9A12BC) that can be found here.
+ * Must be writable by the web server and the cron user, and must not be inside public/.
+ * Default (empty): logs/ in the application directory.
+ *
+ * @var string
+ */
+$error_log_dir = "";
+
+/**
  * Days before expiration to treat certificates as expire soon.
  *
  * This is used for cronjob reporting only, for GUI it is overridden by user settings

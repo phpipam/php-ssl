@@ -292,6 +292,10 @@ When an admin impersonates another user, `$_SESSION['impersonate_original']` is 
 
 Incremental migrations live in `db/migrations/` (numbered `NNNN_description.sql`). Applied migrations are tracked in the `migrations` DB table. The UI shows a warning banner (via `route/common/checks.php`) when unapplied migrations exist. Always keep `db/SCHEMA.sql` (full dump) in sync after any schema change.
 
+### Error Handling
+
+`functions/error_handler.php` (required first in `functions/autoload.php`) registers a global error, exception and shutdown handler. Every error is written as a JSON line to `logs/error-YYYY-MM-DD.log` (`$error_log_dir` overrides the directory; `logs/` is gitignored). Fatal errors and uncaught exceptions return HTTP 500 with an error reference (`E-YYYYMMDD-XXXXXXXX`): JSON `{success:false, error, reference}` for `/route/ajax/*` or `Accept: application/json`, an `.php-error` alert box otherwise (shown inside modals by `magic.js`), one line on stderr in CLI. Details are shown only with `$debugging = true`. Never log query/POST values, cookies, session data or IPs.
+
 ### System Health Checks (`route/common/checks.php`)
 
 Included on every authenticated page. Checks:

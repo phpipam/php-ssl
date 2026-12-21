@@ -3201,3 +3201,9 @@ msgstr "Na agentu je potreben OpenSSL 3.5 ali novejši."
 
 msgid "Test transfer"
 msgstr "Preizkusi prenos"
+
+msgid "An unexpected error occurred. Please report the error reference to your administrator."
+msgstr "Prišlo je do nepričakovane napake. Sklic na napako sporočite skrbniku."
+
+msgid "Error reference"
+msgstr "Sklic na napako"

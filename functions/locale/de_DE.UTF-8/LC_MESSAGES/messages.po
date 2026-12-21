@@ -3169,3 +3169,9 @@ msgstr "Auf dem Agent wird OpenSSL 3.5 oder neuer benötigt."
 
 msgid "Test transfer"
 msgstr "Transfer testen"
+
+msgid "An unexpected error occurred. Please report the error reference to your administrator."
+msgstr "Ein unerwarteter Fehler ist aufgetreten. Bitte melden Sie die Fehlerreferenz Ihrem Administrator."
+
+msgid "Error reference"
+msgstr "Fehlerreferenz"

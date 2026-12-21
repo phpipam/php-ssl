@@ -5,3 +5,7 @@ db/bkp
 .claude
 # third-party libraries installed by composer (composer.json → vendor-dir "assets")
 /assets/
+
+# PHP error logs (functions/error_handler.php)
+/logs/*
+!/logs/.gitkeep

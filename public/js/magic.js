@@ -39,7 +39,14 @@ $(document).ready(function () {
             if (status == "error") {
                 $(index + ' .modal-status').addClass("bg-danger")
                 $(index + ' .modal-header').html("Error");
-                $(index + ' .modal-body').html("<div class='alert alert-danger'>" + "There was an error loading resource: " + xhr.status + " " + xhr.statusText + "</div>");
+                // server error page with an error reference (functions/error_handler.php)
+                var server_error = $('<div>').html(xhr.responseText || '').find('.php-error');
+                if (server_error.length) {
+                    $(index + ' .modal-body').html(server_error.first());
+                }
+                else {
+                    $(index + ' .modal-body').html("<div class='alert alert-danger'>" + "There was an error loading resource: " + xhr.status + " " + xhr.statusText + "</div>");
+                }
             }
             else {
                 //hideSpinner ()

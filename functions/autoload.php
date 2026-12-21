@@ -6,6 +6,9 @@
  *
  */
 
+# global error handler: logs all errors to logs/, shows an error reference (first, so it covers everything below)
+require_once (__DIR__ . "/error_handler.php");
+
 /**
  * Safe ucwords translation helper.
  * Wraps _(ucwords($s)) but returns '' for empty strings to avoid

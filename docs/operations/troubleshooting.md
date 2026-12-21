@@ -23,6 +23,18 @@ $debugging = true;
 
 Remember to set it back to `false` afterwards.
 
+### "An unexpected error occurred" with an error reference
+
+All PHP errors, warnings and uncaught exceptions are logged by `functions/error_handler.php` to `logs/error-YYYY-MM-DD.log` (one JSON line per error; directory configurable with `$error_log_dir` in `config/config.php`). Fatal errors show the user an error reference such as `E-20261221-3F9A12BC`; find the details with:
+
+```bash
+grep E-20261221-3F9A12BC logs/error-*.log
+```
+
+The log contains the error type, message, file, line, stack trace (no arguments), request method, URL path, GET parameter names (not values) and user id. Repeated identical warnings are logged once per request. With `$debugging = true` the error details are also shown on screen.
+
+The directory must be writable by the web server and the cron user (e.g. `chgrp nginx logs && chmod 2770 logs`); if it is not, entries go to PHP's own `error_log`. Log files are not rotated or deleted automatically.
+
 ---
 
 ## Missing dependencies
