@@ -3166,3 +3166,6 @@ msgstr "Der Agent ist zu alt, aktualisieren Sie ihn auf Version 0.8 oder neuer."
 
 msgid "OpenSSL 3.5 or newer is needed on the agent."
 msgstr "Auf dem Agent wird OpenSSL 3.5 oder neuer benötigt."
+
+msgid "Test transfer"
+msgstr "Transfer testen"

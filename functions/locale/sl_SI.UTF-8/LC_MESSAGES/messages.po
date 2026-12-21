@@ -3198,3 +3198,6 @@ msgstr "Agent je prestar, posodobite ga na različico 0.8 ali novejšo."
 
 msgid "OpenSSL 3.5 or newer is needed on the agent."
 msgstr "Na agentu je potreben OpenSSL 3.5 ali novejši."
+
+msgid "Test transfer"
+msgstr "Preizkusi prenos"

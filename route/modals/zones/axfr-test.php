@@ -71,17 +71,26 @@ else {
 	$content[] = "<tbody>";
 	if (sizeof($results['values'])>0) {
 		foreach ($results['values'] as $v) {
+			// Net_DNS2 v2: type is an enum, name is an object, the value field depends on the record type
+			$rr_type = $v->type->label();
+			$rr_name = (string) $v->name;
+			$rr_value = match (true) {
+				isset($v->address)  => (string) $v->address,
+				isset($v->cname)    => (string) $v->cname,
+				isset($v->exchange) => $v->preference." ".$v->exchange,
+				default             => "",
+			};
 			// action
-			if(in_array($v->name, $AXFR->records['removed_records'])) 		{ $action = "<span class='badge bg-red-lt'>"._("Remove")."</span>"; }
-			elseif(in_array($v->name, $AXFR->records['new_records'])) 		{ $action = "<span class='badge bg-green-lt'>"._("Create")."</span>"; }
+			if(in_array($rr_name, $AXFR->records['removed_records'])) 		{ $action = "<span class='badge bg-red-lt'>"._("Remove")."</span>"; }
+			elseif(in_array($rr_name, $AXFR->records['new_records'])) 		{ $action = "<span class='badge bg-green-lt'>"._("Create")."</span>"; }
 			else 															{ $action = "<span class='badge bg-azure-lt'>"._("Existing")."</span>"; }
 
 			// content
 			$content[] = "<tr>";
-			$content[] = "	<td class='align-top'><span class='badge badge-outline text-light' style='margin-right: 20px;'>".$v->type."</span></td>";
+			$content[] = "	<td class='align-top'><span class='badge badge-outline text-light' style='margin-right: 20px;'>".htmlspecialchars($rr_type)."</span></td>";
 			$content[] = "	<td class='align-top'>".$action."</td>";
-			$content[] = "	<td class='align-top'>".$v->name."</td>";
-			$content[] = "	<td class='align-top'>".$v->address."</td>";
+			$content[] = "	<td class='align-top'>".htmlspecialchars($rr_name)."</td>";
+			$content[] = "	<td class='align-top'>".htmlspecialchars($rr_value)."</td>";
 			$content[] = "	<td class='align-top text-secondary'>".$v->ttl."</td>";
 			$content[] = "</tr>";
 		}

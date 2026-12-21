@@ -251,7 +251,7 @@ else {
 	$content[] = "<tr>";
 	$content[] = "	<th></th>";
 	$content[] = "	<td>";
-	$content[] = "		<a href='/route/modals/zones/axfr-test.php' class='btn btn-sm btn-outline-success float-end' id='axfr-regex-test' data-bs-toggle='modal' data-bs-target='#modal2'>Test transfer</a>";
+	$content[] = "		<a href='/route/modals/zones/axfr-test.php' data-base-href='/route/modals/zones/axfr-test.php?tenant=".urlencode($_GET['tenant'])."' class='btn btn-sm btn-outline-success float-end' id='axfr-regex-test' data-bs-toggle='modal' data-bs-target='#modal2'>"._("Test transfer")."</a>";
 	$content[] = "	</td>";
 	$content[] = "</tr>";
 
@@ -284,7 +284,7 @@ $(document).ready(function() {
 		// add get parameters
 		var _get = $('form#modal-form').serialize();
 		// append
-		$(this).attr('href', $(this).attr('href')+"?form="+btoa(_get))
+		$(this).attr('href', $(this).data('base-href')+"&form="+encodeURIComponent(btoa(_get)))
 	})
 })
 </script>
