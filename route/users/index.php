@@ -75,7 +75,7 @@ $imp_icon  = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" vie
 		<th class="d-none d-md-table-cell"><?php print _("Login"); ?></th>
 		<th class="d-none d-lg-table-cell"><?php print _("Created"); ?></th>
 		<th class="d-none d-lg-table-cell"><?php print _("Last active"); ?></th>
-		<th class="text-end"><?php print _("Actions"); ?></th>
+		<th class="text-end" data-export="false"><?php print _("Actions"); ?></th>
 	</tr>
 </thead>
 <tbody>
@@ -91,7 +91,7 @@ if (empty($groups)) {
 			$tenant_name = htmlspecialchars(isset($tenants[$tenant_id]) ? $tenants[$tenant_id]->name : $tenant_id);
 			print "<tr class='header'>";
 			print "  <td colspan='7' style='padding-top:20px'>";
-			print    $url_items['tenants']['icon'] . " " . _("Tenant") . " <span style='color:var(--tblr-info);'>" . $tenant_name . "</span>";
+			print    $url_items['tenants']['icon'] . " " . _("Tenant") . " <span data-export-tenant style='color:var(--tblr-info);'>" . $tenant_name . "</span>";
 			print    " <a href='/route/modals/users/edit.php?action=add&tenant=" . $tenant_href . "' data-bs-toggle='modal' data-bs-target='#modal1' class='btn btn-sm bg-green-lt text-green ms-2 float-end " . $user->actions_disabled . "'>";
 			print    "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='icon'><path stroke='none' d='M0 0h24v24H0z' fill='none'/><path d='M12 5l0 14'/><path d='M5 12l14 0'/></svg> " . _("Add user") . "</a>";
 			print "  </td>";

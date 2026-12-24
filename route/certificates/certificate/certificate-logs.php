@@ -11,6 +11,7 @@
 	data-page-size="20"
 	data-page-list="[10, 20, 50, 100]"
 	data-ajax="ajaxRequestLogs"
+	data-export-url="/route/ajax/logs.php"
 	data-search="false"
 	data-side-pagination="server"
 	data-server-sort="true"
@@ -52,6 +53,8 @@ window.ajaxRequestLogs = params => {
     if(log_serial && log_serial.length > 0) {
         data.serial = log_serial;
     }
+    // repeated by the export button
+    $('#table-logs').data('last-request', data);
     $.ajax({
         type: "POST",
         url: '/route/ajax/logs.php',

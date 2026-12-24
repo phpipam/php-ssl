@@ -16,6 +16,7 @@
 					data-page-size="20"
 					data-page-list="[10, 20, 50, 100]"
 					data-ajax="ajaxRequestHostLogs"
+					data-export-url="/route/ajax/logs.php"
 					data-search="false"
 					data-side-pagination="server"
 					data-server-sort="true"
@@ -58,6 +59,8 @@ window.ajaxRequestHostLogs = params => {
     var data = params.data;
     data.object    = log_object;
     data.object_id = log_object_id;
+    // repeated by the export button
+    $('#table-host-logs').data('last-request', data);
     $.ajax({
         type: "POST",
         url: '/route/ajax/logs.php',

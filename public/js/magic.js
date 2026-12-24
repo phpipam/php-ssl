@@ -1,3 +1,109 @@
+/**
+ * Table export to CSV / Excel, see class.TableExport.php.
+ */
+
+// text of a cell, icons without text are replaced by their tooltip
+function tableExportText(html) {
+    // the parsed document is inert: nothing in it is loaded or executed
+    var body = new DOMParser().parseFromString(String(html === undefined || html === null ? '' : html), 'text/html').body;
+    body.querySelectorAll('svg, script, style, .dropdown-menu').forEach(function (el) { el.remove(); });
+    var parts = [], walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) { parts.push(walker.currentNode.nodeValue); }
+    var text = parts.join(' ').replace(/\s+/g, ' ').trim();
+    if (text === '') {
+        var tip = body.querySelector('[data-tippy-content], [title]');
+        if (tip) { text = tip.getAttribute('data-tippy-content') || tip.getAttribute('title') || ''; }
+    }
+    return text === '—' ? '' : text;
+}
+
+// columns and rows of a table that is complete in the browser: all pages, search applied
+function tableExportData($table, tenantLabel) {
+    var columns = $table.bootstrapTable('getVisibleColumns').map(function (c) {
+        return { field: c.field, skip: c.export === false, title: c.exportTitle || tableExportText(c.title) || c.titleTooltip || '' };
+    }).filter(function (c) { return !c.skip && c.title !== ''; });
+    var first = $table.bootstrapTable('getOptions').columns[0][0].field;
+
+    // rows with a colspan are not data, they hold the tenant of the rows below them
+    var tenants = new Map(), tenant = null, grouped = false;
+    $table.bootstrapTable('getData', { unfiltered: true, includeHiddenRows: true }).forEach(function (row) {
+        if (row['_' + first + '_colspan']) {
+            var el = new DOMParser().parseFromString(String(row[first]), 'text/html').querySelector('[data-export-tenant]');
+            if (el) { tenant = el.textContent.trim(); grouped = true; }
+            return;
+        }
+        tenants.set(row, tenant);
+    });
+
+    var rows = $table.bootstrapTable('getData').filter(function (row) { return tenants.has(row); }).map(function (row) {
+        var cells = columns.map(function (c) { return tableExportText(row[c.field]); });
+        return grouped ? [tenants.get(row) || ''].concat(cells) : cells;
+    });
+    var titles = columns.map(function (c) { return c.title; });
+    return { columns: grouped ? [tenantLabel].concat(titles) : titles, rows: rows };
+}
+
+$(document).on('click', '.table-export', function (e) {
+    e.preventDefault();
+    var $link   = $(this);
+    var $button = $link.closest('.dropdown').find('.dropdown-toggle');
+    var $table  = $link.data('table') ? $($link.data('table')) : $link.closest('.bootstrap-table').find('.fixed-table-body > table');
+    var url     = $table.data('export-url');
+    var request = { method: 'POST' };
+
+    if (url) {
+        // paginated on the server: repeat the last request, the endpoint returns all rows
+        request.body = new URLSearchParams({ export: $link.data('format') });
+        $.each($table.data('last-request') || {}, function (k, v) {
+            if (v !== undefined && v !== null) { request.body.append(k, v); }
+        });
+    }
+    else {
+        url = '/route/ajax/table-export.php';
+        var data = tableExportData($table, $link.data('tenant'));
+        data.export = $link.data('format');
+        // /{tenant}/{route}/{app}/ => route_app
+        data.name = location.pathname.split('/').filter(Boolean).slice(1, 3).join('_');
+        request.headers = { 'Content-Type': 'application/json' };
+        request.body = JSON.stringify(data);
+    }
+
+    $button.addClass('disabled');
+    fetch(url, request).then(function (r) {
+        var name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
+        // errors are sent as JSON
+        if (!r.ok || !name) {
+            return r.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.error || ('HTTP ' + r.status)); });
+        }
+        return r.blob().then(function (blob) {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = name[1];
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+        });
+    }).catch(function (err) {
+        alert($link.data('error') + ': ' + err.message);
+    }).then(function () {
+        $button.removeClass('disabled');
+    });
+});
+
+// export button in the toolbar of every table that has none on the page; registered before
+// the tables are initialised, the toolbar can be rebuilt later
+$(document).on('post-body.bs.table', 'table', function () {
+    var $table = $(this), template = document.getElementById('table-export-template');
+    var $toolbar = $table.closest('.bootstrap-table').find('.fixed-table-toolbar').first();
+    if (!template || !$toolbar.length || $toolbar.find('.table-export').length) return;
+    if (this.id && $('.table-export[data-table="#' + this.id + '"]').length) return;
+    // paginated on the server without an export endpoint
+    if (!$table.data('export-url') && $table.data('side-pagination') === 'server') return;
+    $('<div class="float-start" style="margin:10px">').append(template.content.cloneNode(true)).appendTo($toolbar);
+});
+
+
 $(document).ready(function () {
 
     /* loading spinner functions */

@@ -11,6 +11,8 @@
 
 **Required PHP extensions:** `curl`, `gettext`, `openssl`, `pcntl`, `PDO`, `pdo_mysql`, `session`
 
+**Optional:** `zip` (Excel export of tables; without it only CSV is offered)
+
 **Required tools:** [Composer](https://getcomposer.org/) — installs the third-party libraries
 
 **Optional:**

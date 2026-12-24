@@ -83,7 +83,7 @@ else {
 
 		if($user->admin=="1") {
 			print "<tr class='header'>";
-			print "	<td colspan=5 style='padding-top:25px'>".$url_items["tenants"]['icon']." "._("Tenant")." <a href='/".$user->href."/tenants/".$tenants[$tenant_id]->href."/' style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</a>";
+			print "	<td colspan=5 style='padding-top:25px'>".$url_items["tenants"]['icon']." "._("Tenant")." <a href='/".$user->href."/tenants/".$tenants[$tenant_id]->href."/' data-export-tenant style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</a>";
 
 			print '<a href="/route/modals/ignored/edit.php?action=add&tenant='.$tenant_id.'" data-bs-toggle="modal" class="btn btn-sm text-green bg-info-lt § float-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-2"><path d="M12 5l0 14"></path><path d="M5 12l14 0"></path></svg> '._("New ignored issuer").'</a>';
 			print "</td>";

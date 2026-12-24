@@ -256,6 +256,7 @@ include (__DIR__ . "/classes/class.WebAuthn.php");
 include (__DIR__ . "/classes/class.testssl.php");
 include (__DIR__ . "/classes/class.Nmap.php");
 include (__DIR__ . "/classes/class.Layout.php");
+include (__DIR__ . "/classes/class.TableExport.php");
 
 # testssl.sh availability flag (composer package, see TestSSL::SCRIPT)
 $testssl_available = file_exists(TestSSL::SCRIPT);

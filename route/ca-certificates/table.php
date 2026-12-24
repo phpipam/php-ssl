@@ -66,7 +66,7 @@ $can_manage = $user->admin == "1" || (int)$user->permission >= 3;
 		<th class="text-center d-none d-md-table-cell"><?php print _("Certificates"); ?></th>
 		<th class="text-center d-none d-md-table-cell"><?php print _("Ign. updates"); ?></th>
 		<th class="text-center d-none d-md-table-cell"><?php print _("Ign. expiry"); ?></th>
-		<th class="text-end"><?php print _("Actions"); ?></th>
+		<th class="text-end" data-export="false"><?php print _("Actions"); ?></th>
 	</tr>
 </thead>
 <tbody>
@@ -78,7 +78,7 @@ if (empty($groups)) {
 		if ($user->admin == "1") {
 			$tenant_name = isset($all_tenants[$tenant_id]) ? htmlspecialchars($all_tenants[$tenant_id]->name) : $tenant_id;
 			print "<tr class='header'>";
-			print "  <td colspan='9' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
+			print "  <td colspan='9' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span data-export-tenant style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
 			print "</tr>";
 		}
 
@@ -221,6 +221,11 @@ $(document).on('click', '.ca-flag-toggle', function() {
 			} else {
 				$badge.removeClass('bg-green-lt text-green').addClass('bg-secondary-lt text-muted').text(<?php print json_encode(_("No")); ?>);
 			}
+			// keep the table data in sync, it is used for search and export
+			$badge.css('opacity', '1').attr('data-value', newVal);
+			var $td = $badge.closest('td');
+			var row = $('#ca-table').bootstrapTable('getData')[$row.data('index')];
+			if (row) { row[$td.index()] = $td.html(); }
 			var $alert = $('<div class="alert alert-success alert-dismissible py-2 mt-2" role="alert">' + <?php print json_encode(_("Saved.")); ?> + '</div>');
 			$row.closest('table').before($alert);
 			setTimeout(function() { $alert.fadeOut(400, function() { $(this).remove(); }); }, 2000);

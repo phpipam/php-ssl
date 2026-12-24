@@ -9,6 +9,7 @@
 	data-page-size="20"
 	data-page-list="[10, 20, 50, 100]"
 	data-ajax="ajaxRequestUserLogs"
+	data-export-url="/route/ajax/logs.php"
 	data-search="false"
 	data-side-pagination="server"
 	data-server-sort="true"
@@ -42,6 +43,8 @@ window.ajaxRequestUserLogs = params => {
     var user_id = $('#log_user_id').val();
     var data = params.data;
     data.user_id = user_id;
+    // repeated by the export button
+    $('#table-user-logs').data('last-request', data);
     $.ajax({
         type: "POST",
         url: '/route/ajax/logs.php',

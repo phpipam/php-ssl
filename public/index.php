@@ -177,6 +177,9 @@ $_html_attributes = isset($Layout) ? $Layout->html_attributes($_view === "app") 
 	  </div>
 	</div>
 
+	<!-- export button, added to the toolbar of tables (magic.js) -->
+	<template id="table-export-template"><?php print TableExport::button (); ?></template>
+
 	<?php } ?>
 
 

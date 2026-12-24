@@ -23,6 +23,14 @@ $User->validate_session (false, true, false);
 
 try {
 
+	// file export (csv / xlsx): same query, but all rows instead of one page
+	$export = TableExport::requested_format();
+	if ($export !== null) {
+		$_POST['limit'] = $_POST['offset'] = "";
+		foreach (['search', 'sort', 'order'] as $k) { $_POST[$k] = (string) ($_POST[$k] ?? ""); }
+		set_time_limit(120);
+	}
+
 	// validate search
 	if(strlen(@$_POST['search']>0)) {
 		if(!$User->validate_alphanumeric($_POST['search'])) {
@@ -131,6 +139,43 @@ try {
 
 	// init Certificates class
 	$Certificates = new Certificates ($Database);
+
+	// file export
+	if ($export !== null) {
+		$date = fn($d) => empty($d) ? null : new DateTimeImmutable($d);
+		$yes_no = fn($v) => $v ? _("Yes") : _("No");
+
+		$columns = [_("Hostname"), _("IP address"), _("Port"), _("Port group"), _("Zone")];
+		if ($user->admin == "1") { $columns[] = _("Tenant"); }
+		array_push($columns, _("Status"), _("Common name"), _("Issuer"), _("Serial number"), _("Valid to"), _("Days"), _("TLS version"));
+		if ($kex_cols !== "") { array_push($columns, _("Key exchange"), _("Quantum safe key exchange")); }
+		array_push($columns, _("Last check"), _("Last change"), _("Notifications muted"), _("SSL check disabled"));
+
+		$rows = (function () use ($hosts, $Certificates, $all_port_groups, $user, $kex_cols, $date, $yes_no) {
+			foreach ($hosts ?: [] as $h) {
+				$has_cert = !empty($h->certificate);
+				$cert     = $Certificates->parse_cert ((string) $h->certificate);
+				$has_cert = $has_cert && $cert['serialNumberHex'] != "/";
+				$row = [$h->hostname, $h->ip, is_numeric($h->port) ? (int) $h->port : null, $all_port_groups[$h->t_id][$h->pg_id]['name'] ?? "", $h->zone_name];
+				if ($user->admin == "1") { $row[] = $h->tenant_name; }
+				array_push($row,
+					$Certificates->get_status_label ($has_cert ? $Certificates->get_status_int ($cert, true, $h->hostname) : 0),
+					$has_cert ? implode(", ", (array) ($cert['subject']['CN'] ?? "")) : "",
+					$has_cert ? implode(", ", (array) ($cert['issuer']['O'] ?? $cert['issuer']['CN'] ?? "")) : "",
+					$has_cert ? $cert['serialNumberHex'] : "",
+					$has_cert ? $date($cert['custom_validTo']) : null,
+					$has_cert ? (int) $cert['custom_validDays'] : null,
+					$has_cert ? $h->tls_version : "");
+				if ($kex_cols !== "") {
+					array_push($row, $has_cert ? $h->kex_group : "", !$has_cert || is_null($h->kex_pq) ? _("Unknown") : $yes_no($h->kex_pq));
+				}
+				// like in the table, ignored hosts have no dates
+				array_push($row, $h->ignore == 1 ? null : $date($h->last_check), $h->ignore == 1 ? null : $date($h->last_change), $yes_no($h->mute), $yes_no($h->ignore));
+				yield $row;
+			}
+		})();
+		TableExport::send ($export, "hosts" . ($has_zone_id && !empty($hosts) ? "_" . reset($hosts)->zone_name : ""), $columns, $rows);
+	}
 
 	// fetch latest testssl result per hostname for this batch
 	$TestSSL_obj      = new TestSSL($Database);

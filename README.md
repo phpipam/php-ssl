@@ -27,6 +27,7 @@ for certificate changes and upcoming expirations.
 - **passKey** passwordless authentication
 - **Audit logging** — full change history for all managed objects
 - **Search** across certificates, zones, and hosts
+- **Table export** — certificates, zone hosts, logs and all other lists as CSV or Excel (XLSX), with the current filters and search
 - **Dark / light theme** toggle
 - **Database backup** with configurable retention
 
@@ -58,7 +59,7 @@ for certificate changes and upcoming expirations.
 - Apache or nginx web server
 - PHP 8.1+
 - MySQL database server
-- PHP extensions: `curl`, `gettext`, `openssl`, `pcntl`, `PDO`, `pdo_mysql`, `session`
+- PHP extensions: `curl`, `gettext`, `openssl`, `pcntl`, `PDO`, `pdo_mysql`, `session`; optional: `zip` (Excel export)
 - [Composer](https://getcomposer.org/) — installs PHPMailer, Net_DNS2 and testssl.sh into `assets/`
 - Optional: `openssl` binary 3.5+ — post-quantum key exchange detection and ML-DSA keys (scanning works without it)
 

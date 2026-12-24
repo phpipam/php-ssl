@@ -69,8 +69,8 @@ else {
 	print "	<th data-field='active' class='text-center' style='width:80px;'>"._("Active")."</th>";
 	print "	<th data-field='suffix' class='d-none d-lg-table-cell'>"._("Account suffix")."</th>";
 	print "	<th data-field='controllers' class='d-none d-lg-table-cell'>"._("Domain controllers")."</th>";
-	print "	<th data-field='edit' class='text-center' style='width:20px'><i class='fa fa-pencil' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Edit domain")."'></i></th>";
-	print "	<th data-field='delete' class='text-center' style='width:20px;'><i class='fa fa-remove' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Delete domain")."'></i></th>";
+	print "	<th data-field='edit' data-export='false' class='text-center' style='width:20px'><i class='fa fa-pencil' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Edit domain")."'></i></th>";
+	print "	<th data-field='delete' data-export='false' class='text-center' style='width:20px;'><i class='fa fa-remove' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Delete domain")."'></i></th>";
 	print "</tr>";
 	print "</thead>";
 
@@ -81,7 +81,7 @@ else {
 
 		if($user->admin=="1") {
 			print "<tr class='header'>";
-			print "	<td colspan=7 style='padding-top:25px;'>".$url_items["tenants"]['icon']." "._("Tenant")." <span style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</span>";
+			print "	<td colspan=7 style='padding-top:25px;'>".$url_items["tenants"]['icon']." "._("Tenant")." <span data-export-tenant style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</span>";
 			print '<a href="/route/modals/domains/edit.php?action=add&tenant='.$tenants[$tenant_id]->href.'" data-bs-toggle="modal" class="btn btn-sm text-green bg-info-lt text-green float-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-2"><path d="M12 5l0 14"></path><path d="M5 12l14 0"></path></svg> '._("New domain").'</a>';
 			print "</td>";
 			print "</tr>";

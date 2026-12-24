@@ -21,6 +21,7 @@ else {
 	if(!isset($from_search)) {
 		print "<div class='text-left' style='margin-bottom:10px'>";
 		print '<a href="/route/modals/zones/import.php?tenant='.$_params['tenant'].'&zone_name='.$zone->name.'" data-bs-toggle="modal" data-bs-target="#modal1" class="btn btn-sm btn-5 d-none d-sm-inline-block bg-info-lt text-success"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-upload"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg> '._("Import").'</a>';
+		print ' '.TableExport::button ('zone_hosts');
 
 		// actions right
 		print '<div class="btn-group float-end">';
@@ -29,6 +30,9 @@ else {
 		print "</div>";
 
 		print "</div>";
+	}
+	else {
+		print "<div style='margin-bottom:10px'>".TableExport::button ('zone_hosts')."</div>";
 	}
 
 
@@ -65,6 +69,7 @@ else {
 		data-side-pagination='server'
 		data-server-sort='true'
 		data-ajax='ajaxRequest2'
+		data-export-url='/route/ajax/zone-hosts.php'
 		data-loading-template='loadingMessage'
 		data-loading-font-size='14'
 		data-icons-prefix='fa'
@@ -115,6 +120,8 @@ window.ajaxRequest2 = params => {
     if(search_term) {
         data.search = search_term;
     }
+    // repeated by the export button
+    $('#zone_hosts').data('last-request', data);
     $.ajax({
         type: "POST",
         url: '/route/ajax/zone-hosts.php',

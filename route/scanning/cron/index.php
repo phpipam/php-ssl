@@ -81,7 +81,7 @@ else {
 
 		if($user->admin=="1") {
 			print "<tr class='header'>";
-			print "	<td colspan=9 style='padding-top:25px'>".$url_items["tenants"]['icon']." "._("Tenant")." <span style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</span></td>";
+			print "	<td colspan=9 style='padding-top:25px'>".$url_items["tenants"]['icon']." "._("Tenant")." <span data-export-tenant style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</span></td>";
 			print "</tr>";
 		}
 

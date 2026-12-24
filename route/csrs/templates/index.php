@@ -55,7 +55,7 @@ foreach ($all_tpls as $tpl) { $groups[$tpl->t_id][] = $tpl; }
 		<th data-field="key"><?php print _("Key"); ?></th>
 		<th data-field="org" class="d-none d-lg-table-cell"><?php print _("Organization"); ?></th>
 		<th data-field="country" class="d-none d-lg-table-cell"><?php print _("Country"); ?></th>
-		<th class="text-end"><?php print _("Actions"); ?></th>
+		<th class="text-end" data-export="false"><?php print _("Actions"); ?></th>
 	</tr>
 </thead>
 <tbody>
@@ -71,7 +71,7 @@ if (empty($groups)) {
         if ($user->admin == "1") {
             $tenant_name = isset($all_tenants[$tenant_id]) ? htmlspecialchars($all_tenants[$tenant_id]->name) : $tenant_id;
             print "<tr class='header'>";
-            print "  <td colspan='5' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
+            print "  <td colspan='5' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span data-export-tenant style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
             print "</tr>";
         }
 

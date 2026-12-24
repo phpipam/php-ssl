@@ -58,6 +58,7 @@ print '<div class="card-body" style="padding-left:0px;padding-right:0px">';
 
 <div style="margin-bottom:10px">
 	<a href="/route/modals/certificates/import.php?tenant=<?php print $user->href; ?>" class="btn btn-sm bg-info-lt text-azure" data-bs-toggle="modal" data-bs-target="#modal1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-certificate"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M13 17.5v4.5l2 -1.5l2 1.5v-4.5" /><path d="M10 19h-5a2 2 0 0 1 -2 -2v-10c0 -1.1 .9 -2 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -1 1.73" /><path d="M6 9l12 0" /><path d="M6 12l3 0" /><path d="M6 15l2 0" /></svg> <?php print _("Import certificate"); ?></a>
+	<?php print TableExport::button ('table'); ?>
 </div>
 
 <!-- quantum safety filters -->
@@ -92,6 +93,7 @@ print '<div class="card-body" style="padding-left:0px;padding-right:0px">';
 	data-page-size="50"
 	data-page-list="[10, 25, 50, 100, 250, 500]"
 	data-ajax="ajaxRequest"
+	data-export-url="/route/ajax/certificates.php"
 	data-search="true"
 	data-side-pagination="server"
 	data-server-sort="true"
@@ -137,6 +139,8 @@ window.ajaxRequest = params => {
     data.level = $('#pq-level').val();
     data.sig   = $('#pq-sig').val();
     data.key   = $('#pq-key').val();
+    // repeated by the export button
+    $('#table').data('last-request', data);
     $.ajax({
         type: "POST",
         url: '/route/ajax/certificates.php',

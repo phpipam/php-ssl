@@ -118,6 +118,7 @@ URLs follow the pattern `/{tenant_href}/{route}/{app}/{id1}`. The `tenant` segme
 | `class.Migration.php` | Tracks and applies incremental DB migrations |
 | `class.testssl.php` | testssl.sh integration: scan requests, cron execution, JSON parsing, export, email notification |
 | `class.WebAuthn.php` | WebAuthn/Passkey authentication (ES256 and RS256) |
+| `class.TableExport.php` | CSV / XLSX export of tables (static methods) |
 | `class.Layout.php` | Per-user Tabler UI layout/theme preferences (stored in `users.layout`), renders `<html>` `data-bs-*` attributes |
 
 ### Route Structure (`route/`)
@@ -231,6 +232,11 @@ Tabler 1.7.5 (Bootstrap-based admin UI) + jQuery 3.6.0 + Bootstrap-table 1.26.0.
 - `#modal2` — extra-large (`modal-xl`) for wide content; trigger with `data-bs-target="#modal2"`
 
 **AJAX data endpoints** in `route/ajax/` serve JSON rows for Bootstrap Table's server-side pagination (e.g., `route/ajax/certificates.php`, `route/ajax/zone-hosts.php`, `route/ajax/logs.php`). Add new bootstrap-table AJAX sources here.
+
+**Table export (CSV / XLSX)** — `class.TableExport.php` (static, no library; XLSX needs the `zip` extension) + `.table-export` in `magic.js`:
+- Every bootstrap table gets an Export button in its toolbar automatically (template in `public/index.php`). To place it elsewhere, e.g. next to Import, print `TableExport::button('table-id')`.
+- Server-side paginated tables: set `data-export-url` on the table, store the request in the ajax function with `$('#id').data('last-request', data)`, and in the endpoint call `TableExport::send()` when `TableExport::requested_format()` is set, after the same query and access filters as the list.
+- All other tables are read in the browser and converted by `route/ajax/table-export.php`. Mark columns with `data-export="false"` (actions) or `data-export-title` (icon headers), and the tenant name in group rows with `data-export-tenant`.
 
 ### testSSL Integration
 

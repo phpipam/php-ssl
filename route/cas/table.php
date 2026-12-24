@@ -117,10 +117,10 @@ $can_manage = $user->admin == "1" || (int)$user->permission >= 3;
 		<th class="d-none d-lg-table-cell"><?php print _("Subject"); ?></th>
 		<th class="d-none d-md-table-cell"><?php print _("Parent CA"); ?></th>
 		<th><?php print _("Expires"); ?></th>
-		<th></th>
-		<th class="text-center d-none d-md-table-cell"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-rosette-discount-check text-muted"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M12.01 2.011a3.2 3.2 0 0 1 2.113 .797l.154 .145l.698 .698a1.2 1.2 0 0 0 .71 .341l.135 .008h1a3.2 3.2 0 0 1 3.195 3.018l.005 .182v1c0 .27 .092 .533 .258 .743l.09 .1l.697 .698a3.2 3.2 0 0 1 .147 4.382l-.145 .154l-.698 .698a1.2 1.2 0 0 0 -.341 .71l-.008 .135v1a3.2 3.2 0 0 1 -3.018 3.195l-.182 .005h-1a1.2 1.2 0 0 0 -.743 .258l-.1 .09l-.698 .697a3.2 3.2 0 0 1 -4.382 .147l-.154 -.145l-.698 -.698a1.2 1.2 0 0 0 -.71 -.341l-.135 -.008h-1a3.2 3.2 0 0 1 -3.195 -3.018l-.005 -.182v-1a1.2 1.2 0 0 0 -.258 -.743l-.09 -.1l-.697 -.698a3.2 3.2 0 0 1 -.147 -4.382l.145 -.154l.698 -.698a1.2 1.2 0 0 0 .341 -.71l.008 -.135v-1l.005 -.182a3.2 3.2 0 0 1 3.013 -3.013l.182 -.005h1a1.2 1.2 0 0 0 .743 -.258l.1 -.09l.698 -.697a3.2 3.2 0 0 1 2.269 -.944zm3.697 7.282a1 1 0 0 0 -1.414 0l-3.293 3.292l-1.293 -1.292l-.094 -.083a1 1 0 0 0 -1.32 1.497l2 2l.094 .083a1 1 0 0 0 1.32 -.083l4 -4l.083 -.094a1 1 0 0 0 -.083 -1.32z"></path></svg></th>
+		<th data-export-title="<?php print _('Key'); ?>"></th>
+		<th class="text-center d-none d-md-table-cell" data-export-title="<?php print _('Certificates'); ?>"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-rosette-discount-check text-muted"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M12.01 2.011a3.2 3.2 0 0 1 2.113 .797l.154 .145l.698 .698a1.2 1.2 0 0 0 .71 .341l.135 .008h1a3.2 3.2 0 0 1 3.195 3.018l.005 .182v1c0 .27 .092 .533 .258 .743l.09 .1l.697 .698a3.2 3.2 0 0 1 .147 4.382l-.145 .154l-.698 .698a1.2 1.2 0 0 0 -.341 .71l-.008 .135v1a3.2 3.2 0 0 1 -3.018 3.195l-.182 .005h-1a1.2 1.2 0 0 0 -.743 .258l-.1 .09l-.698 .697a3.2 3.2 0 0 1 -4.382 .147l-.154 -.145l-.698 -.698a1.2 1.2 0 0 0 -.71 -.341l-.135 -.008h-1a3.2 3.2 0 0 1 -3.195 -3.018l-.005 -.182v-1a1.2 1.2 0 0 0 -.258 -.743l-.09 -.1l-.697 -.698a3.2 3.2 0 0 1 -.147 -4.382l.145 -.154l.698 -.698a1.2 1.2 0 0 0 .341 -.71l.008 -.135v-1l.005 -.182a3.2 3.2 0 0 1 3.013 -3.013l.182 -.005h1a1.2 1.2 0 0 0 .743 -.258l.1 -.09l.698 -.697a3.2 3.2 0 0 1 2.269 -.944zm3.697 7.282a1 1 0 0 0 -1.414 0l-3.293 3.292l-1.293 -1.292l-.094 -.083a1 1 0 0 0 -1.32 1.497l2 2l.094 .083a1 1 0 0 0 1.32 -.083l4 -4l.083 -.094a1 1 0 0 0 -.083 -1.32z"></path></svg></th>
 		<th class="text-center d-none d-md-table-cell"><?php print _("Ign. updates / expiry"); ?></th>
-		<th class="text-end"><?php print _("Actions"); ?></th>
+		<th class="text-end" data-export="false"><?php print _("Actions"); ?></th>
 	</tr>
 </thead>
 <tbody>
@@ -132,7 +132,7 @@ if (empty($groups)) {
 		if ($user->admin == "1") {
 			$tenant_name = isset($all_tenants[$tenant_id]) ? htmlspecialchars($all_tenants[$tenant_id]->name) : $tenant_id;
 			print "<tr class='header'>";
-			print "  <td colspan='9' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
+			print "  <td colspan='9' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span data-export-tenant style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
 			print "</tr>";
 		}
 
@@ -315,6 +315,11 @@ $(document).on('click', '.ca-flag-toggle', function() {
 			} else {
 				$badge.removeClass('bg-green-lt text-green').addClass('bg-secondary-lt text-muted').text(<?php print json_encode(_("No")); ?>);
 			}
+			// keep the table data in sync, it is used for search and export
+			$badge.css('opacity', '1').attr('data-value', newVal);
+			var $td = $badge.closest('td');
+			var row = $('#ca-table').bootstrapTable('getData')[$row.data('index')];
+			if (row) { row[$td.index()] = $td.html(); }
 			var $alert = $('<div class="alert alert-success alert-dismissible py-2 mt-2" role="alert">' + <?php print json_encode(_("Saved.")); ?> + '</div>');
 			$row.closest('table').before($alert);
 			setTimeout(function() { $alert.fadeOut(400, function() { $(this).remove(); }); }, 2000);

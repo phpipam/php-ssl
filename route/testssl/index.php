@@ -73,7 +73,7 @@ $flask_icon = $url_items['testssl']['icon'];
     <th class="d-none d-md-table-cell"><?php print _("Requested"); ?></th>
     <th class="d-none d-md-table-cell"><?php print _("Completed"); ?></th>
     <th class="d-none d-md-table-cell"><?php print _("Requested by"); ?></th>
-    <th class="text-end"><?php print _("Actions"); ?></th>
+    <th class="text-end" data-export="false"><?php print _("Actions"); ?></th>
 </tr>
 </thead>
 <tbody>
@@ -86,7 +86,7 @@ if (empty($groups)) {
             $tname = isset($all_tenants[$tenant_id]) ? htmlspecialchars($all_tenants[$tenant_id]->name) : $tenant_id;
             print "<tr class='header'><td colspan='8' style='padding-top:20px'>"
                 . $url_items['tenants']['icon'] . " " . _("Tenant")
-                . " <span style='color:var(--tblr-info);'>$tname</span></td></tr>";
+                . " <span data-export-tenant style='color:var(--tblr-info);'>$tname</span></td></tr>";
         }
 
         if (empty($scans)) {

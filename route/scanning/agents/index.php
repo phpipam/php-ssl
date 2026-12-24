@@ -81,9 +81,9 @@ else {
 	print "	<th data-field='check' class='d-none d-lg-table-cell' style='width:150px;'>"._("Last check")."</th>";
 	print "	<th data-field='checks' class='d-none d-lg-table-cell' style='width:150px;'>"._("Last success")."</th>";
 	print "	<th data-field='version' class='text-center d-none d-lg-table-cell' style='width:130px;'>"._("Version")."</th>";
-	print "	<th data-field='edit' class='text-center' style='width:20px'><i class='fa fa-pencil' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Edit agent")."'></i></th>";
-	print "	<th data-field='refresh' class='text-center' style='width:20px'><i class='fa fa-refresh' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Retest agent")."'></i></th>";
-	print "	<th data-field='delete' class='text-center' style='width:20px;'><i class='fa fa-remove' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Delete agent")."'></i></th>";
+	print "	<th data-field='edit' data-export='false' class='text-center' style='width:20px'><i class='fa fa-pencil' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Edit agent")."'></i></th>";
+	print "	<th data-field='refresh' data-export='false' class='text-center' style='width:20px'><i class='fa fa-refresh' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Retest agent")."'></i></th>";
+	print "	<th data-field='delete' data-export='false' class='text-center' style='width:20px;'><i class='fa fa-remove' data-bs-toggle='tooltip' data-bs-placement='top' title='"._("Delete agent")."'></i></th>";
 	print "</tr>";
 	print "</thead>";
 
@@ -101,7 +101,7 @@ else {
 
 		if($user->admin=="1") {
 			print "<tr class='header'>";
-			print "	<td colspan=11 style='padding-top:25px;'>".$url_items["tenants"]['icon']." "._("Tenant")." <span style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</span>";
+			print "	<td colspan=11 style='padding-top:25px;'>".$url_items["tenants"]['icon']." "._("Tenant")." <span data-export-tenant style='color:var(--tblr-info);'>".$tenants[$tenant_id]->name."</span>";
 			print '<a href="/route/modals/agents/edit.php?action=add&tenant='.$tenants[$tenant_id]->href.'" data-bs-toggle="modal" class="btn btn-sm text-green bg-info-lt  text-green float-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-2"><path d="M12 5l0 14"></path><path d="M5 12l14 0"></path></svg> '._("New agent").'</a>';
 			print "</td>";
 			print "</tr>";

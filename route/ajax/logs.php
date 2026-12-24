@@ -22,6 +22,14 @@ $User->validate_session (false, true, false);
 
 try {
 
+	// file export (csv / xlsx): same query, but all rows instead of one page
+	$export = TableExport::requested_format();
+	if ($export !== null) {
+		$_POST['limit'] = $_POST['offset'] = "";
+		foreach (['search', 'sort', 'order', 'object', 'object_id', 'serial', 'user_id'] as $k) { $_POST[$k] = (string) ($_POST[$k] ?? ""); }
+		set_time_limit(120);
+	}
+
 	// throw new exception ("cipa");
 
 	// validate search
@@ -109,6 +117,25 @@ try {
 
 	// tenants
 	$all_tenants = $Tenants->get_all ();
+
+	// file export
+	if ($export !== null) {
+		$users   = $User->get_all ();
+		$columns = [_("ID"), _("User")];
+		if ($user->admin == "1") { $columns[] = _("Tenant"); }
+		array_push($columns, _("Object"), _("Object ID"), _("Date"), _("Action"), _("Content"));
+
+		$rows = (function () use ($logs, $users, $all_tenants, $user) {
+			foreach ($logs ?: [] as $l) {
+				$row = [(int) $l->id, isset($users[$l->user]) ? $users[$l->user]->name : "System"];
+				if ($user->admin == "1") { $row[] = $all_tenants[$l->tid]->name ?? ""; }
+				array_push($row, $l->object, is_numeric($l->object_id) ? (int) $l->object_id : null, new DateTimeImmutable($l->date), $l->action,
+					trim(html_entity_decode(strip_tags((string) $l->text), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+				yield $row;
+			}
+		})();
+		TableExport::send ($export, "logs" . ($_POST['object'] !== "" ? "_" . $_POST['object'] : ""), $columns, $rows);
+	}
 
 	// we need to reformat now
 	if(sizeof($logs)>0) {

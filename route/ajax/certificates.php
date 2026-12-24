@@ -22,6 +22,14 @@ $User->validate_session (false, true, false);
 
 try {
 
+	// file export (csv / xlsx): same query, but all rows instead of one page
+	$export = TableExport::requested_format();
+	if ($export !== null) {
+		$_POST['limit'] = $_POST['offset'] = "";
+		foreach (['search', 'sort', 'order'] as $k) { $_POST[$k] = (string) ($_POST[$k] ?? ""); }
+		set_time_limit(120);
+	}
+
 	// validate search
 	if(strlen(@$_POST['search']>0)) {
 		if(!$User->validate_alphanumeric($_POST['search'])) {
@@ -171,6 +179,39 @@ try {
 	// tenants
 	$all_tenants = $Tenants->get_all ();
 	$all_zones = $Zones->get_all ();
+
+	// file export
+	if ($export !== null) {
+		$yes_no = fn($v) => $v ? _("Yes") : _("No");
+		$levels = ['safe' => _("Quantum safe"), 'partial' => _("Partially safe"), 'vulnerable' => _("Quantum vulnerable"), 'weak' => _("Quantum vulnerable (weak algorithm)")];
+
+		$columns = $user->admin == "1" ? [_("Tenant")] : [];
+		array_push($columns, _("Zone"), _("Serial number"), _("Common name"), _("Alt. names"), _("Issued by"), _("Status"), _("Days"), _("Valid from"), _("Expires"),
+			_("Key"), _("Signature algorithm"), _("Quantum safety"), _("Private key"), _("Manually imported"));
+
+		$rows = (function () use ($certificates, $classified, $Certificates, $all_tenants, $user, $levels, $yes_no) {
+			foreach ($certificates ?: [] as $c) {
+				$cert = $Certificates->parse_cert ($c->certificate);
+				$ok   = $cert['serialNumberHex'] != "/";
+				$cl   = $classified[$c->serial.'#'.$c->id] ?? $Certificates->classify_cert ($c->certificate);
+				$row  = $user->admin == "1" ? [isset($all_tenants[$c->t_id]) ? $all_tenants[$c->t_id]->name : $c->t_id] : [];
+				array_push($row,
+					$c->zone_name,
+					$ok ? $cert['serialNumberHex'] : $c->serial,
+					$ok ? implode(", ", (array) ($cert['subject']['CN'] ?? "")) : "",
+					preg_replace('/(^|, )(DNS|IP Address):/', '$1', $cert['extensions']['subjectAltName'] ?? ""),
+					$ok ? implode(", ", (array) ($cert['issuer']['O'] ?? $cert['issuer']['CN'] ?? "")) : "",
+					$Certificates->get_status_label ($Certificates->get_status_int ($cert)),
+					$ok ? (int) $cert['custom_validDays'] : null,
+					$ok ? new DateTimeImmutable($cert['custom_validFrom']) : null,
+					new DateTimeImmutable($c->expires),
+					$cl['key_label'], $cl['sig'], $levels[$cl['level']] ?? "",
+					$yes_no($c->has_pkey == "1"), $yes_no($c->is_manual == "1"));
+				yield $row;
+			}
+		})();
+		TableExport::send ($export, "certificates" . (in_array($filter, ['expired', 'expire_soon', 'orphaned', 'imported', 'pkeys', 'unsafe'], true) ? "_" . $filter : ""), $columns, $rows);
+	}
 
 	// we need to reformat now
 	$user_href = isset($_POST['href']) ? $_POST['href'] : "";

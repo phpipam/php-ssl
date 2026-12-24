@@ -53,6 +53,7 @@ print '		data-sortable="true"';
 print '		data-page-size="50"';
 print '		data-page-list="[10, 25, 50, 100, 250, 500]"';
 print '		data-ajax="ajaxRequest"';
+print '		data-export-url="/route/ajax/logs.php"';
 print '		data-search="true"';
 print '		data-side-pagination="server"';
 print '		data-server-sort="true"';
@@ -104,6 +105,8 @@ table tr td:nth-child(1) {
 <script>
 // request data on load
 window.ajaxRequest = params => {
+    // repeated by the export button
+    $('#table').data('last-request', params.data);
     $.ajax({
         type: "POST",
         url: '/route/ajax/logs.php',

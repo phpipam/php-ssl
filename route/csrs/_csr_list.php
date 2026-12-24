@@ -54,6 +54,7 @@ $page_desc    = $is_local
 		<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
 		<?php print _("Import CSR"); ?>
 	</a>
+	<?php print TableExport::button ('csr-table'); ?>
 </div>
 
 <div class="card">
@@ -77,7 +78,7 @@ $page_desc    = $is_local
 		<th data-field="status"><?php print _("Status"); ?></th>
 		<th data-field="cert_status" class="d-none d-lg-table-cell"><?php print _("Certificate"); ?></th>
 		<th data-field="created" class="d-none d-lg-table-cell"><?php print _("Created"); ?></th>
-		<th class="text-end"><?php print _("Actions"); ?></th>
+		<th class="text-end" data-export="false"><?php print _("Actions"); ?></th>
 	</tr>
 </thead>
 <tbody>
@@ -98,7 +99,7 @@ if (empty($groups)) {
         if ($user->admin == "1") {
             $tenant_name = isset($all_tenants[$tenant_id]) ? htmlspecialchars($all_tenants[$tenant_id]->name) : $tenant_id;
             print "<tr class='header'>";
-            print "  <td colspan='7' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
+            print "  <td colspan='7' style='padding-top:20px'>" . $url_items['tenants']['icon'] . " " . _("Tenant") . " <span data-export-tenant style='color:var(--tblr-info);'>" . $tenant_name . "</span></td>";
             print "</tr>";
         }
 
