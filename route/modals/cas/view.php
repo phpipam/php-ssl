@@ -90,6 +90,11 @@ $key_type_map = [OPENSSL_KEYTYPE_RSA => 'RSA', OPENSSL_KEYTYPE_EC => 'EC (ECDSA)
 $key_type_str = $key_type_map[$pkey_details['type'] ?? -1] ?? _("Unknown");
 if (!empty($pkey_details['bits'])) $key_type_str .= ' ' . $pkey_details['bits'] . ' bit';
 if (!empty($pkey_details['ec']['curve_name'])) $key_type_str .= ' (' . $pkey_details['ec']['curve_name'] . ')';
+// key types PHP cannot describe, e.g. ML-DSA-87
+if ($has_cert && !isset($key_type_map[$pkey_details['type'] ?? -1])) {
+    $key_label = $Certificates->classify_cert($ca->certificate)['key_label'];
+    if ($key_label !== '/') $key_type_str = $key_label;
+}
 
 // Extensions
 $extensions = $parsed['extensions'] ?? [];

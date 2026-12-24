@@ -55,13 +55,15 @@ Viewing, exporting, downloading, uploading and removing private keys requires pe
 CSRs can use an ML-DSA key (FIPS 204) in addition to RSA and EC: `key_algo = 'ML-DSA'`, `key_size` holds the parameter set (44, 65 or 87). Migration `0032_key_algo_ml_dsa.sql` extends the enum on `csrs` and `csr_templates`.
 
 - PHP cannot create or sign with these keys, so `Certificates::pqc_generate()`, `cli_sign_csr()`, `csr_pqc_size()` and `key_matches_csr_cli()` call the `openssl` binary (OpenSSL 3.5 or later) with an argument array, no shell. Key passwords are passed through an environment variable, never on the command line.
-- `route/ajax/csr/sign.php` uses the CLI path for ML-DSA CSRs. The CA itself is still RSA or EC; creating an ML-DSA CA is not supported.
+- CAs can use an ML-DSA key too (`route/ajax/ca/create.php`, root or intermediate, below or above RSA/EC CAs). Importing an ML-DSA CA also works.
+- PHP can load and verify ML-DSA keys but not sign with them, so `route/ajax/csr/sign.php` and `ca/create.php` use `Certificates::cli_sign_csr()` when the CSR or the CA key is ML-DSA (`Certificates::php_can_sign_with()`).
+- The signature algorithm of a certificate is set by the key of the signing CA, not by the CSR: an ML-DSA CSR signed by an RSA CA has an RSA signature ("Partially safe").
 - Imported CSRs are detected as ML-DSA and matched with their private key through the CLI.
 - Public CAs do not issue post-quantum certificates yet, so these are meant for internal CAs.
 
 ## Quantum safety of certificates
 
-The certificate details page shows the safety level as a badge after the "Signature algorithm" (the tooltip names the key and signature algorithm) (`Certificates::classify_cert()`, worst of key and signature wins):
+Certificate lists can be filtered by safety level (`Certificates::classify_cert()`, worst of key and signature wins); the certificate details page shows only the signature algorithm.
 
 | Level | Meaning |
 |-------|---------|

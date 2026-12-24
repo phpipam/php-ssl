@@ -106,12 +106,7 @@ if (!empty($email))    $dn['emailAddress'] = $email;
 
 if ($key_algo === 'ML-DSA') {
     // Post-quantum key: PHP cannot create it, use the openssl binary
-    $subject = '';
-    foreach ($dn as $k => $v) {
-        $v = preg_replace('/[\x00-\x1f\x7f]/', '', $v);
-        $subject .= '/' . $k . '=' . addcslashes($v, '\\/+=');
-    }
-    $res = $Certificates->pqc_generate($key_size, $tmp_conf, $password, $subject);
+    $res = $Certificates->pqc_generate($key_size, $tmp_conf, $password, Certificates::dn_to_subj($dn));
     @unlink($tmp_conf);
     if (is_string($res)) {
         http_response_code(500);

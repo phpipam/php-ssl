@@ -129,8 +129,8 @@ file_put_contents($tmp_conf, $conf);
 // Random serial (63-bit positive integer)
 $serial = random_int(1, PHP_INT_MAX);
 
-// Sign the CSR (post-quantum request keys are not supported by PHP, use the openssl binary)
-if ($csr->key_algo === 'ML-DSA') {
+// Sign the CSR (post-quantum request or CA keys are not supported by PHP, use the openssl binary)
+if ($csr->key_algo === 'ML-DSA' || !Certificates::php_can_sign_with($ca->certificate)) {
     $cli = $Certificates->cli_sign_csr($csr->csr_pem, $ca->certificate, $pkey_pem, (int)$days, $tmp_conf, $serial);
     $signed = is_array($cli) ? false : $cli;
     $cli_error = is_array($cli) ? $cli['error'] : '';

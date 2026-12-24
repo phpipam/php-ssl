@@ -3207,3 +3207,6 @@ msgstr "Prišlo je do nepričakovane napake. Sklic na napako sporočite skrbniku
 
 msgid "Error reference"
 msgstr "Sklic na napako"
+
+msgid "Post-quantum signature key (FIPS 204). Clients need ML-DSA support to verify certificates issued by this CA; most browsers do not have it yet. For a fully quantum safe chain every CA above it must use ML-DSA too."
+msgstr "Postkvantni podpisni ključ (FIPS 204). Odjemalci morajo podpirati ML-DSA, da lahko preverijo certifikate, ki jih izda ta CA; večina brskalnikov ga še ne podpira. Za popolnoma kvantno varno verigo morajo ML-DSA uporabljati tudi vsi nadrejeni CA-ji."

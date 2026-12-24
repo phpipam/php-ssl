@@ -30,12 +30,7 @@ print "	<td>".$certificate_details['version']."</td>";
 print "</tr>";
 print "<tr>";
 print "	<td class='text-secondary'>"._("Signature algorithm")."</td>";
-$pq_badge = "";
-if(!empty($certificate->certificate)) {
-	$pq = $Certificates->classify_cert($certificate->certificate);
-	$pq_badge = " ".Certificates::safety_badge($pq['level'], $pq['key_label'], $pq['sig']);
-}
-print "	<td>".$certificate_details['signatureTypeSN'].$pq_badge."</td>";
+print "	<td>".$certificate_details['signatureTypeSN']."</td>";
 print "</tr>";
 print "<tr>";
 print "	<td class='text-secondary'>"._("Valid from")."</td>";

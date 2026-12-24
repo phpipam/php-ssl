@@ -53,6 +53,7 @@ $content .= "<tr><th>" . _("Key algorithm") . "</th><td>";
 $content .= "<select id='ca-algo' class='form-select form-select-sm' style='width:auto'>";
 $content .= "<option value='RSA'>RSA</option>";
 $content .= "<option value='EC'>EC (ECDSA)</option>";
+$content .= "<option value='ML-DSA'>" . _("ML-DSA (post-quantum)") . "</option>";
 $content .= "</select></td></tr>";
 
 // Key size
@@ -65,6 +66,12 @@ $content .= "<select id='ca-size-ec' class='form-select form-select-sm' style='w
 $content .= "<option value='256'>P-256 (256 bit)</option>";
 $content .= "<option value='384'>P-384 (384 bit)</option>";
 $content .= "</select>";
+$content .= "<select id='ca-size-pq' class='form-select form-select-sm' style='width:auto;display:none'>";
+foreach (Certificates::PQC_KEY_SIZES as $pq_size => $pq_level) {
+    $content .= "<option value='{$pq_size}'" . ($pq_size == 87 ? ' selected' : '') . ">ML-DSA-{$pq_size} ({$pq_level})</option>";
+}
+$content .= "</select>";
+$content .= "<div class='text-muted small mt-1' id='ca-pq-note' style='display:none'>" . _("Post-quantum signature key (FIPS 204). Clients need ML-DSA support to verify certificates issued by this CA; most browsers do not have it yet. For a fully quantum safe chain every CA above it must use ML-DSA too.") . "</div>";
 $content .= "</td></tr>";
 
 // Validity
@@ -127,11 +134,16 @@ $Modal->modal_print(_("Create Certificate Authority"), $content, _("Create CA"),
     var algoSel = document.getElementById('ca-algo');
     var rsaSel  = document.getElementById('ca-size-rsa');
     var ecSel   = document.getElementById('ca-size-ec');
+    var pqSel   = document.getElementById('ca-size-pq');
+    var sizeSels = {RSA: rsaSel, EC: ecSel, 'ML-DSA': pqSel};
 
     function syncAlgo() {
-        var isEc = algoSel.value === 'EC';
-        rsaSel.style.display = isEc ? 'none' : 'inline-block'; rsaSel.disabled = isEc;
-        ecSel.style.display  = isEc ? 'inline-block' : 'none'; ecSel.disabled  = !isEc;
+        Object.keys(sizeSels).forEach(function (algo) {
+            var active = algoSel.value === algo;
+            sizeSels[algo].style.display = active ? 'inline-block' : 'none';
+            sizeSels[algo].disabled      = !active;
+        });
+        document.getElementById('ca-pq-note').style.display = algoSel.value === 'ML-DSA' ? '' : 'none';
     }
     algoSel.addEventListener('change', syncAlgo);
 
@@ -178,13 +190,12 @@ $Modal->modal_print(_("Create Certificate Authority"), $content, _("Create CA"),
             return false;
         }
 
-        var isEc = algoSel.value === 'EC';
         var parentVal = parentSel.value;
         var payload = {
             name:         name,
             cn:           cn,
             key_algo:     algoSel.value,
-            key_size:     parseInt(isEc ? ecSel.value : rsaSel.value),
+            key_size:     parseInt(sizeSels[algoSel.value].value),
             days:         days,
             org:          (document.getElementById('ca-org').value      || '').trim(),
             ou:           (document.getElementById('ca-ou').value       || '').trim(),

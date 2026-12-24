@@ -929,7 +929,7 @@ class Certificates extends Common
 			[$rc, , $err] = self::openssl_cli($args, $env);
 			if ($rc !== 0) return trim($err);
 
-			$args = ['req', '-new', '-key', $key_file, '-config', $conf, '-subj', $subject];
+			$args = ['req', '-new', '-utf8', '-key', $key_file, '-config', $conf, '-subj', $subject];
 			if ($password !== '') array_push($args, '-passin', 'env:PHPSSL_KEYPASS');
 			[$rc, $csr_pem, $err] = self::openssl_cli($args, $env);
 			if ($rc !== 0) return trim($err);
@@ -939,6 +939,30 @@ class Certificates extends Common
 		finally {
 			@unlink($key_file);
 		}
+	}
+
+	/**
+	 * Formats a distinguished name (['CN' => .., 'O' => ..]) for the -subj option of the openssl binary.
+	 */
+	public static function dn_to_subj(array $dn): string
+	{
+		$subject = '';
+		foreach ($dn as $k => $v) {
+			$v = preg_replace('/[\x00-\x1f\x7f]/', '', $v);
+			$subject .= '/' . $k . '=' . addcslashes($v, '\\/+=');
+		}
+		return $subject;
+	}
+
+	/**
+	 * Whether the key of a certificate can sign with openssl_csr_sign(). PHP always passes a digest,
+	 * which ML-DSA (and EdDSA) keys refuse, so these CAs have to sign with cli_sign_csr().
+	 */
+	public static function php_can_sign_with(string $ca_cert_pem): bool
+	{
+		$pub  = @openssl_pkey_get_public($ca_cert_pem);
+		$type = $pub ? (openssl_pkey_get_details($pub)['type'] ?? -1) : -1;
+		return in_array($type, [OPENSSL_KEYTYPE_RSA, OPENSSL_KEYTYPE_EC, OPENSSL_KEYTYPE_DSA], true);
 	}
 
 	/**
@@ -1008,27 +1032,6 @@ class Certificates extends Common
 		return ['sig' => $sig !== '' ? $sig : '/', 'key_type' => $type, 'key_bits' => $bits, 'key_label' => $label !== '' ? $label : '/', 'level' => $level];
 	}
 
-	/** @return array level => [colour, label, tooltip] */
-	private static function safety_levels(): array
-	{
-		return [
-			'safe'       => ['green',  _("Quantum safe"),       _("Post-quantum key and signature.")],
-			'partial'    => ['yellow', _("Partially safe"),     _("Post-quantum key, but the certificate is signed with a classical algorithm that a quantum computer can forge.")],
-			'vulnerable' => ['orange', _("Quantum vulnerable"), _("RSA, ECDSA and EdDSA can be broken by a large quantum computer (Shor's algorithm).")],
-			'weak'       => ['red',    _("Quantum vulnerable (weak algorithm)"), _("Quantum vulnerable and insecure even today: short key, DSA or an MD5/SHA-1 signature.")],
-		];
-	}
-
-	/**
-	 * Badge (HTML) for a quantum safety level, with key and signature algorithm in the tooltip.
-	 */
-	public static function safety_badge(string $level, string $key = '', string $sig = ''): string
-	{
-		[$col, $text, $tip] = self::safety_levels()[$level] ?? self::safety_levels()['vulnerable'];
-		$title = htmlspecialchars("$tip" . ($key !== '' ? " [$key, $sig]" : ""), ENT_QUOTES);
-		return "<span class='badge bg-{$col}-lt text-{$col}' title='{$title}'>" . htmlspecialchars($text, ENT_QUOTES) . "</span>";
-	}
-
 	/**
 	 * Whether a private key (any type, optionally password protected) belongs to a CSR, via the openssl binary.
 	 */
@@ -1048,18 +1051,21 @@ class Certificates extends Common
 
 	/**
 	 * Signs a CSR (any key type, including ML-DSA) with the openssl binary.
+	 * @param  string|null $ca_cert_pem  null = self-signed, $ca_key_pem is then the key of the CSR
+	 * @param  string      $ext_section  section of $ext_conf with the certificate extensions
 	 * @return string|array  PEM certificate on success, ['error'=>msg] on failure
 	 */
-	public function cli_sign_csr(string $csr_pem, string $ca_cert_pem, string $ca_key_pem, int $days, string $ext_conf, int $serial)
+	public function cli_sign_csr(string $csr_pem, ?string $ca_cert_pem, string $ca_key_pem, int $days, string $ext_conf, int $serial, string $ext_section = 'v3_issued')
 	{
 		$f = [];
-		foreach (['csr' => $csr_pem, 'ca' => $ca_cert_pem, 'key' => $ca_key_pem] as $k => $v) {
+		foreach (array_filter(['csr' => $csr_pem, 'ca' => $ca_cert_pem, 'key' => $ca_key_pem], 'is_string') as $k => $v) {
 			$f[$k] = tempnam(sys_get_temp_dir(), 'phpssl_sg_');
 			file_put_contents($f[$k], $v);
 		}
 		try {
-			[$rc, $out, $err] = self::openssl_cli(['x509', '-req', '-in', $f['csr'], '-CA', $f['ca'], '-CAkey', $f['key'],
-				'-set_serial', (string)$serial, '-days', (string)$days, '-extfile', $ext_conf, '-extensions', 'v3_issued', '-outform', 'PEM']);
+			$signer = isset($f['ca']) ? ['-CA', $f['ca'], '-CAkey', $f['key']] : ['-key', $f['key']];
+			[$rc, $out, $err] = self::openssl_cli(array_merge(['x509', '-req', '-in', $f['csr']], $signer,
+				['-set_serial', (string)$serial, '-days', (string)$days, '-extfile', $ext_conf, '-extensions', $ext_section, '-outform', 'PEM']));
 			return ($rc === 0 && str_contains($out, 'BEGIN CERTIFICATE')) ? $out : ['error' => trim($err)];
 		}
 		finally {

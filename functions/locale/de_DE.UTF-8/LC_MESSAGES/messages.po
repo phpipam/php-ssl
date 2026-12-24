@@ -3175,3 +3175,6 @@ msgstr "Ein unerwarteter Fehler ist aufgetreten. Bitte melden Sie die Fehlerrefe
 
 msgid "Error reference"
 msgstr "Fehlerreferenz"
+
+msgid "Post-quantum signature key (FIPS 204). Clients need ML-DSA support to verify certificates issued by this CA; most browsers do not have it yet. For a fully quantum safe chain every CA above it must use ML-DSA too."
+msgstr "Post-Quanten-Signaturschlüssel (FIPS 204). Clients benötigen ML-DSA-Unterstützung, um von dieser CA ausgestellte Zertifikate zu prüfen; die meisten Browser bieten sie noch nicht. Für eine vollständig quantensichere Kette müssen auch alle übergeordneten CAs ML-DSA verwenden."
