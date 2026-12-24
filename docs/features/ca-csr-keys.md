@@ -61,17 +61,4 @@ CSRs can use an ML-DSA key (FIPS 204) in addition to RSA and EC: `key_algo = 'ML
 - Imported CSRs are detected as ML-DSA and matched with their private key through the CLI.
 - Public CAs do not issue post-quantum certificates yet, so these are meant for internal CAs.
 
-## Quantum safety of certificates
-
-Certificate lists can be filtered by safety level (`Certificates::classify_cert()`, worst of key and signature wins); the certificate details page shows only the signature algorithm.
-
-| Level | Meaning |
-|-------|---------|
-| Quantum safe | ML-DSA / SLH-DSA key and signature |
-| Partially safe | post-quantum key, classical signature (a quantum computer can forge the signature) |
-| Quantum vulnerable | RSA, ECDSA, EdDSA |
-| Weak | broken today: RSA < 2048 bit, DSA, EC < 224 bit, MD5/SHA-1 signature |
-
-The tab **Quantum unsafe** (`/certificates/unsafe/`) lists everything that is not "Quantum safe". The selects above every certificate list filter on level, signature algorithm and key (type and size); their options and counts come from `route/ajax/certificates.php` with `facets=1`. Classification parses the stored PEM, so filtered requests load all rows of the list before paginating in PHP; nothing is stored in the database.
-
-The manual fetch page (`/{tenant}/fetch/`) also probes the TLS key exchange of the host (`SSL::probe_pq_kex()`, OpenSSL 3.5+, local agent only) and shows it in the "Connection details" card. Every scan also stores the result per host (`hosts.kex_group`, `hosts.kex_pq`, migration 0033; shown as a PQ / no PQ badge under the hostname in the hosts list). Remote agents (version 0.8+) run the same probe and return `kex_group` / `kex_pq`; without OpenSSL 3.5+ on the agent or server the values stay NULL and no badge is shown.
+How certificates and TLS connections are rated is described in [Post-Quantum Detection](post-quantum.md).

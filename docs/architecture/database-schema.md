@@ -82,6 +82,8 @@ One row per monitored hostname.
 | `ip` | varchar(15) | Last resolved IP address |
 | `port` | int | Port where the current certificate was found |
 | `tls_version` | varchar | TLS version from the last successful scan |
+| `kex_group` | varchar(64) | Key exchange group from the last successful scan, e.g. `X25519MLKEM768` |
+| `kex_pq` | tinyint | 1 = quantum safe key exchange, 0 = classical, NULL = unknown. See [Post-Quantum Detection](../features/post-quantum.md) |
 | `ignore` | tinyint | If 1, host is excluded from all scans |
 | `mute` | tinyint | If 1, no change notifications are sent for this host |
 | `h_recipients` | text | Semicolon-separated per-host notification email overrides |

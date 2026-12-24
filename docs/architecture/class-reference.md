@@ -48,6 +48,9 @@ Core SSL scanner. Connects to hosts over TCP/TLS, extracts certificates, and upd
 | `fetch_website_certificate($host, $time, $tenant_id)` | Scan one host; returns cert array or `false` |
 | `update_db_certificate($cert, $tenant_id, $zone_id, $time)` | Upsert cert into DB; returns cert ID |
 | `assign_host_certificate($host, $ip, $port, $cert, $tls, $time, $user_id)` | Link cert to host, write log |
+| `update_host_tls($host_id, $cert)` | Save TLS version and key exchange of a scan |
+| `probe_pq_kex($host, $port)` | Probe the key exchange for ML-KEM with the `openssl` binary; returns `pq`, `group`, `tls`, `cipher` or `false` |
+| `pq_probe_supported()` | Whether the `openssl` binary is 3.5 or newer |
 | `upsert_chain_cas($chain_pem, $tenant_id)` | Extract and store CA certs from a chain PEM |
 | `process_certificate_chain($chain)` | Parse and validate a chain; returns structured array |
 | `get_all_port_groups()` | Load all port groups (used to prime the port cache) |
@@ -58,7 +61,7 @@ Core SSL scanner. Connects to hosts over TCP/TLS, extracts certificates, and upd
 2. For local agent: iterate ports, attempt `stream_socket_client` SSL connection
 3. For remote agent: send to `Agent` class via HTTP API
 4. `update_host_last_check()` is always called (success or failure)
-5. On success: `update_db_certificate()` → `upsert_chain_cas()` → `assign_host_certificate()` (if cert changed)
+5. On success: `update_db_certificate()` → `upsert_chain_cas()` → `update_host_tls()` → `assign_host_certificate()` (if cert changed)
 
 ---
 
@@ -79,6 +82,7 @@ Certificate CRUD and status logic.
 | `is_issuer_ignored($aki, $tenant_id, $type)` | Whether a certificate's issuer is on the ignored list |
 | `get_chain($cert_pem, $stored_chain, $tenant_id)` | Verified chain of a certificate: the stored chain if its signatures match, else built from the tenant's CAs; empty if only the leaf is known |
 | `ca_is_signed_by($cert_pem, $parent_pem)` | Whether the certificate's signature was made by the parent |
+| `classify_cert($pem)` | Key type, signature algorithm and quantum safety level (`safe`, `partial`, `vulnerable`, `weak`) |
 | `pkey_has_password($stored, $tenant_id)` | Whether a stored private key is password protected; `null` if it cannot be decrypted |
 
 **Status code meanings:**

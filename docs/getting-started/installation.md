@@ -6,7 +6,7 @@
 |---|---|
 | OS | Linux or Unix-like |
 | Web server | Apache 2.4+ or nginx |
-| PHP | 8.0 (8.3 recommended) |
+| PHP | 8.1 (8.3 recommended) |
 | Database | MySQL 5.7+ or MariaDB 10.3+ |
 
 **Required PHP extensions:** `curl`, `gettext`, `openssl`, `pcntl`, `PDO`, `pdo_mysql`, `session`
@@ -14,6 +14,7 @@
 **Required tools:** [Composer](https://getcomposer.org/) — installs the third-party libraries
 
 **Optional:**
+- `openssl` binary 3.5 or newer — [post-quantum detection](../features/post-quantum.md) and ML-DSA keys
 - `nmap` binary — for network host discovery scans
 
 ---

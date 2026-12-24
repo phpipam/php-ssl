@@ -90,6 +90,25 @@ Common causes:
 - A firewall blocks outbound connections on port 443 from the web server
 - The remote server requires SNI and the PHP `openssl` extension version is old
 
+### Handshake failure on servers with a post-quantum certificate
+
+`ssl/tls alert handshake failure` for a server with an ML-DSA certificate means that the client did not offer ML-DSA signatures. This needs OpenSSL 3.5 or newer and, on RHEL and derivatives, a system crypto policy that enables it. Check with:
+
+```bash
+update-crypto-policies --show    # e.g. DEFAULT:PQ
+openssl s_client -connect <host>:443 -servername <host> </dev/null | grep -E "signature type|Negotiated|Temp Key"
+```
+
+If this works on the command line but not in the web interface, PHP-FPM still runs with the old policy. OpenSSL settings are read when the PHP-FPM master process starts, so restart it after every policy change or OpenSSL update:
+
+```bash
+systemctl restart php-fpm
+```
+
+### Key exchange is "Not available" or unknown
+
+The certificate was fetched, but the key exchange could not be probed. Check the requirements in [Post-Quantum Detection](../features/post-quantum.md#requirements), then rescan the host.
+
 ### Cron doesn't run
 
 1. Confirm the system crontab entry exists: `crontab -l`

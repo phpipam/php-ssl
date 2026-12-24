@@ -16,6 +16,10 @@ for certificate changes and upcoming expirations.
 - **Certificate expiry notifications** — daily alerts for certificates nearing expiration (cron)
 - **On-demand certificate fetch** from any hostname
 - **Certificate details** page with chain validation
+- **Post-quantum (PQ) detection** — see [Post-Quantum Detection](docs/features/post-quantum.md)
+  - checks on every scan whether a host uses a quantum safe key exchange (hybrid ML-KEM, e.g. `X25519MLKEM768`)
+  - rates certificates by key and signature algorithm (quantum safe, partially safe, vulnerable, weak), with filters
+- **CA and CSR management** — create CAs and CSRs with RSA, EC or post-quantum ML-DSA keys and sign them
 - **Per-host notification and ownership** settings
 - **Ignored issuers** — suppress notifications for specific certificate issuers per tenant
 - **Active Directory / LDAP** user synchronization
@@ -52,10 +56,11 @@ for certificate changes and upcoming expirations.
 
 - Linux/Unix distribution
 - Apache or nginx web server
-- PHP 8.0+
+- PHP 8.1+
 - MySQL database server
 - PHP extensions: `curl`, `gettext`, `openssl`, `pcntl`, `PDO`, `pdo_mysql`, `session`
 - [Composer](https://getcomposer.org/) — installs PHPMailer, Net_DNS2 and testssl.sh into `assets/`
+- Optional: `openssl` binary 3.5+ — post-quantum key exchange detection and ML-DSA keys (scanning works without it)
 
 ## Installation
 

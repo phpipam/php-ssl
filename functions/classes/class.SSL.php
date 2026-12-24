@@ -821,19 +821,22 @@ class SSL extends Common
 	}
 
 	/**
-	 * Saves the key exchange result of the last scan for a host (called after every successful scan).
-	 * Remote agents do not report it, the values are then reset to NULL.
+	 * Saves TLS version and key exchange of a host, called after every successful scan (also when the
+	 * certificate did not change). Key exchange that was not reported or probed is reset to NULL;
+	 * the TLS version is kept if the scan did not report one.
 	 *
 	 * @param  int $host_id
 	 * @param  array $fetched  result of fetch_website_certificate()
 	 */
-	public function update_host_kex($host_id, $fetched): void
+	public function update_host_tls($host_id, $fetched): void
 	{
-		if (!$this->has_kex_columns()) {
-			return;
-		}
 		try {
-			$this->Database->runQuery("update hosts set kex_group = ?, kex_pq = ? where id = ?", [$fetched['kex_group'] ?? null, $fetched['kex_pq'] ?? null, $host_id]);
+			if (!empty($fetched['tls_proto'])) {
+				$this->Database->runQuery("update hosts set tls_version = ? where id = ?", [$fetched['tls_proto'], $host_id]);
+			}
+			if ($this->has_kex_columns()) {
+				$this->Database->runQuery("update hosts set kex_group = ?, kex_pq = ? where id = ?", [$fetched['kex_group'] ?? null, $fetched['kex_pq'] ?? null, $host_id]);
+			}
 		}
 		catch (Exception $e) {
 			$this->errors[] = $e->getMessage();

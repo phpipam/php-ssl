@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **php-ssl** (v0.9.0) is a PHP 8.0+ SSL/TLS certificate monitoring web application. It scans predefined hostnames for certificate changes, supports DNS zone transfers (AXFR) to auto-discover hosts, remote scanning agents, and sends email notifications for changes and expirations. Multi-tenant architecture with full tenant isolation.
 
-Key features: certificate monitoring, CA management, CSR generation/signing, testssl.sh integration, WebAuthn/Passkey authentication, Active Directory sync, multi-language (EN/SL/DE), database migrations UI, private key management, public scan report sharing.
+Key features: certificate monitoring, CA management, CSR generation/signing (incl. ML-DSA), post-quantum detection, testssl.sh integration, WebAuthn/Passkey authentication, Active Directory sync, multi-language (EN/SL/DE), database migrations UI, private key management, public scan report sharing.
 
 ## Setup
 
@@ -177,7 +177,7 @@ All primary tables (`zones`, `hosts`, `certificates`, `users`, `agents`, `testss
 
 Key `zones` columns: `private_zone_uid` (NULL = public; non-NULL = private, owner's `users.id`).
 
-Key `hosts` columns: `c_id` (current certificate FK), `c_id_old` (previous certificate FK — used for change detection), `ignore`, `mute`, `h_recipients` (per-host notification overrides).
+Key `hosts` columns: `c_id` (current certificate FK), `c_id_old` (previous certificate FK — used for change detection), `tls_version`, `kex_group`, `kex_pq` (TLS version and key exchange of the last successful scan), `ignore`, `mute`, `h_recipients` (per-host notification overrides).
 
 The `config` table stores per-tenant configuration overrides for settings defined in `config/config.php`.
 
@@ -253,6 +253,13 @@ Tabler 1.7.5 (Bootstrap-based admin UI) + jQuery 3.6.0 + Bootstrap-table 1.26.0.
 - CSR templates (`csr_templates` table) allow saving reusable subject/extension profiles
 - `Certificates::get_chain()` returns a signature-verified chain (stored chain, else built from `cas`); parent CAs can be set manually via `route/ajax/ca/set-parent.php`
 - Stored private key PEMs may additionally be password protected (`Certificates::pkey_has_password()`). See `docs/features/ca-csr-keys.md`
+
+### Post-Quantum Detection
+
+- Key exchange: `SSL::probe_pq_kex()` probes for ML-KEM with the `openssl` binary (3.5+); remote agents (0.8+) report `kex_group` / `kex_pq` themselves. NULL = unknown, never treat it as "not quantum safe"
+- Every scan path must call `SSL::update_host_tls()` after a successful fetch, also when the certificate did not change
+- Certificates: `Certificates::classify_cert()` rates key and signature (computed from the PEM, not stored)
+- PHP cannot sign with ML-DSA keys: use `Certificates::cli_sign_csr()` when `php_can_sign_with()` is false. See `docs/features/post-quantum.md`
 
 ### WebAuthn / Passkeys
 
